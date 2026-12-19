@@ -1,5 +1,5 @@
 // 셰이프 매트릭스 서비스 워커 — 한 번 연 뒤에는 인터넷 없이도 실행
-const CORE = 'sm-core-v9-1';      // 게임을 고쳐 올릴 때 이 이름의 숫자를 올리면 새 버전으로 바뀜
+const CORE = 'sm-core-v10-1';      // 게임을 고쳐 올릴 때 이 이름의 숫자를 올리면 새 버전으로 바뀜
 const IMG = 'sm-img-v1';          // 장소 그림은 따로 보관 (버전이 바뀌어도 다시 받지 않음)
 const CORE_FILES = [
   './', './index.html', './manifest.webmanifest',
