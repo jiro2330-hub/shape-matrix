@@ -1,0 +1,5 @@
+_build/
+tools/tailwind/node_modules/
+tools/tests/_shots/
+__pycache__/
+.claude/settings.local.json

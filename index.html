@@ -1584,7 +1584,7 @@
     var HINT_FILL_COST = 50;   // 레벨당 첫 채우기는 무료
     const AUTO_NOTES_COST = 80;
     const CHAPTER_BONUS = 1000;  // 챕터 50레벨 완전 복원 보너스
-    // 출시 모드: true로 바꾸면 체험 모드가 사라지고, 지나온 챕터 + 다음 목적지 예고만 보입니다.
+    // 출시 모드: true로 바꾸면 체험 모드가 사라지고, 지나온 챕터 + 다음 목적지 예고만 보여요.
     const LAUNCH_MODE = false;
 
     /* ---------- 라인 아이콘 (Lucide 계열, 잉크 스타일) ---------- */
@@ -4930,7 +4930,7 @@ function handleVictory() {
           const needQuiz = g && (state.save.quiz || {})[e] === undefined;
           return `<button onclick="closeModal('modal-collection'); openWorldMapModal(); showAtlasDetail(${e})" class="relative rounded-[12px] overflow-hidden bg-white text-left" style="border:3px solid ${border}">
             ${img}
-            ${needQuiz ? '<span class="dot-badge !right-1 !top-1">!</span>' : ''}
+            ${needQuiz ? '<span class="dot-badge !right-1 !top-1"></span>' : ''}
             ${e === cur ? `<span class="absolute left-1 top-1 chip !py-0 !px-1.5 !text-[0.5625rem] !bg-[#1d2b22] !text-white !border-[#1d2b22]">현재</span>` : ''}
             <div class="px-1.5 py-1">
               <div class="text-[0.5625rem] font-bold text-[#7f907c] tabular-nums">${pad2(e)} · ${g ? GRADE[g].name : vis === 'open' ? `${prog}/${m.len}` : '다음 목적지'}</div>

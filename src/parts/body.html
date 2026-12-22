@@ -1,0 +1,773 @@
+<body>
+  <!-- 가로로 돌렸을 때 (휴대폰만): 세로로 돌려 달라는 안내 -->
+  <div id="rotate-overlay" aria-live="polite">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg>
+    <div style="font-size:1.125rem;font-weight:800">휴대폰을 세로로 돌려 주세요</div>
+    <div style="font-size:0.8125rem;opacity:.75">셰이프 매트릭스는 세로 화면에서 즐기는 게임이에요</div>
+  </div>
+
+  <!-- ===================== 유물 SVG 그라데이션 (차분한 보석 톤) ===================== -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <radialGradient id="relic-C" cx="34%" cy="30%" r="74%">
+        <stop offset="0%" stop-color="#ecfbff" />
+        <stop offset="45%" stop-color="#5fc8ec" />
+        <stop offset="100%" stop-color="#1f7fb0" />
+      </radialGradient>
+      <linearGradient id="relic-T" x1="15%" y1="5%" x2="85%" y2="95%">
+        <stop offset="0%" stop-color="#d9f7c6" />
+        <stop offset="48%" stop-color="#46b35a" />
+        <stop offset="100%" stop-color="#1f7a36" />
+      </linearGradient>
+      <linearGradient id="relic-S" x1="10%" y1="10%" x2="90%" y2="90%">
+        <stop offset="0%" stop-color="#fff3b5" />
+        <stop offset="50%" stop-color="#f2b63a" />
+        <stop offset="100%" stop-color="#b8740f" />
+      </linearGradient>
+      <linearGradient id="relic-P" x1="15%" y1="5%" x2="85%" y2="95%">
+        <stop offset="0%" stop-color="#eadcff" />
+        <stop offset="50%" stop-color="#9a73e0" />
+        <stop offset="100%" stop-color="#5a3aa8" />
+      </linearGradient>
+      <linearGradient id="relic-H" x1="15%" y1="5%" x2="85%" y2="95%">
+        <stop offset="0%" stop-color="#ffd6cc" />
+        <stop offset="50%" stop-color="#ee6450" />
+        <stop offset="100%" stop-color="#a8301f" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="app-shell paper-tex">
+    <div id="app-bg"></div>
+
+    <canvas id="confetti-canvas" class="pointer-events-none fixed inset-0 z-[60] hidden"></canvas>
+    <div id="toast-container" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 w-[90%] max-w-[380px]"></div>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 1: 로비 — 탐험가 일지                                         -->
+    <!-- =================================================================== -->
+    <div id="screen-lobby" class="relative flex-1 flex flex-col min-h-[100dvh] px-4 pt-3 pb-4 gap-3">
+      <div id="snow-layer" class="hidden pointer-events-none absolute inset-0 overflow-hidden z-0"></div>
+
+      <!-- 상단 바 -->
+      <header class="top-bar flex items-center gap-1.5">
+        <button id="btn-profile-pill" class="btn btn-line h-10 pl-3 pr-2.5 rounded-full flex-col !items-start !gap-0 min-w-0 shrink" title="하트">
+          <span id="hud-name" class="text-[0.6875rem] font-extrabold leading-none truncate max-w-[6.5rem]">탐험가</span>
+          <span class="flex items-center gap-1 leading-none mt-0.5"><span id="hud-hearts" class="flex items-center gap-px text-[#e0573f]"></span><span id="hud-heart-timer" class="whitespace-nowrap text-[0.5625rem] font-bold text-[var(--muted)] tabular-nums"></span></span>
+        </button>
+        <button id="btn-chapter-badge" class="hidden" title="탐험 지도 열기">
+          <i data-ico="compass" class="w-4 h-4"></i>
+          <span id="lobby-chapter-badge" class="tabular-nums tracking-wide">CH 01 / 21</span>
+        </button>
+        <button id="btn-explorer" class="relative w-9 h-9 shrink-0 rounded-full bg-white border-2 border-[#dbeacd] flex items-center justify-center" title="탐험가 레벨 · 장비">
+          <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#e6f0da" stroke-width="3"/><circle id="exp-ring" cx="18" cy="18" r="15" fill="none" stroke="#7b5cc4" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 94.25"/></svg>
+          <span class="relative flex flex-col items-center leading-none"><span class="text-[0.4375rem] font-extrabold text-[#7b5cc4]">Lv</span><span id="exp-badge-lv" class="text-[0.75rem] font-extrabold tabular-nums">1</span></span>
+          <span id="exp-dot" class="dot-badge hidden" style="top:-0.1rem;right:-0.1rem"></span>
+        </button>
+        <span class="pill h-9 text-[0.8125rem] tabular-nums whitespace-nowrap shrink-0" title="코인">
+          <i data-ico="coin" class="w-4 h-4 text-[var(--gold)]"></i><span id="hud-coins">1,200</span>
+        </span>
+        <div class="flex-1"></div>
+        <span class="hidden" title="모은 별">
+          <i data-ico="star" data-fill="1" class="w-4 h-4 text-[var(--gold)]"></i><span id="hud-stars">0</span>
+        </span>
+        <button id="btn-lobby-settings" class="hidden" title="설정">
+          <i data-ico="gear" class="w-5 h-5"></i>
+        </button>
+      </header>
+
+      <!-- 히어로: 랜드마크 복원 모자이크 -->
+      <section>
+        <div id="lobby-hero" class="hero">
+          <img id="lobby-hero-sketch" class="hero-sketch" alt="" draggable="false" />
+          <div id="lobby-hero-tiles" class="hero-tiles"></div>
+          <div class="hero-vignette"></div>
+          <div class="absolute left-3 bottom-2.5 right-3 flex items-end justify-between gap-2 text-[#fbf3e1]">
+            <div class="min-w-0">
+              <div id="lobby-hero-era" class="text-[0.6875rem] font-bold tracking-[0.14em] opacity-90 truncate">기원전 9500년경 · 튀르키예</div>
+            </div>
+            <div id="lobby-restore-text" class="shrink-0 font-display text-[0.875rem] tabular-nums">0 / 50</div>
+          </div>
+          <div id="lobby-hero-stamp" class="stamp hidden right-3 top-3">완전 복원</div>
+        </div>
+      </section>
+
+      <!-- 챕터 정보 -->
+      <section class="px-0.5">
+        <div class="flex items-baseline justify-between gap-2">
+          <div id="lobby-era-tag" class="eyebrow">Chapter 01 · Lv.1–50</div>
+          <div id="lobby-restore-pct" class="text-[0.6875rem] font-bold text-[var(--sepia)] tabular-nums">복원 0%</div>
+        </div>
+        <h1 id="lobby-center-zone-name" class="font-display text-[1.625rem] leading-tight mt-1">괴베클리 테페</h1>
+        <p id="lobby-center-zone-desc" class="hidden">기초 합계 · 인접 금지 · 라틴 방진</p>
+        <div id="lobby-guide" class="flex items-center gap-2 mt-1.5">
+          <img src="assets/guide/guide_1.webp" alt="안내자" draggable="false" class="guide-face w-11 h-11 shrink-0" />
+          <div class="guide-bubble min-w-0 flex-1"><p id="lobby-guide-text" class="text-[0.75rem] font-semibold leading-snug text-[var(--ink)] line-clamp-2"></p></div>
+        </div>
+        <div class="progress mt-2.5"><div id="lobby-restore-bar" style="width:0%"></div></div>
+      </section>
+
+      <!-- v8: 오늘의 탐험 바 -->
+      <button id="btn-daily-bar" class="card relative w-full px-3 py-2 flex items-center gap-2.5 text-left">
+        <span class="w-8 h-8 rounded-[10px] bg-[#fff4d6] text-[#c27a12] flex items-center justify-center shrink-0"><i data-ico="calendar" class="w-4.5 h-4.5"></i></span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-[0.8125rem] font-extrabold leading-tight">오늘의 탐험 <span id="daily-bar-prog" class="tabular-nums text-[#c27a12]">0/3</span></span>
+          <span id="daily-bar-sub" class="block text-[0.6875rem] font-semibold text-[var(--muted)] leading-tight truncate">출석 1일째</span>
+        </span>
+        <span id="daily-bar-event" class="hidden chip !bg-[#e6f2fa] !border-[#9fd0e6] !text-[#2f6fa3] tabular-nums shrink-0"></span>
+        <span id="daily-bar-dot" class="dot-badge hidden"></span>
+      </button>
+
+      <!-- 퀵 액션 -->
+      <nav class="grid grid-cols-5 gap-0.5 -mx-1">
+        <button id="btn-side-worldmap" class="qa hidden">
+          <span class="qa-ico"><i data-ico="map" class="w-5 h-5"></i></span>
+          <span class="qa-label">탐험 지도</span>
+        </button>
+        <button id="btn-side-collection" class="qa">
+          <span class="qa-ico"><i data-ico="cards" class="w-5 h-5"></i></span>
+          <span class="qa-label">도감</span>
+          <span id="side-collect-dot" class="dot-badge hidden"></span>
+        </button>
+        <button id="btn-side-ranking" class="qa">
+          <span class="qa-ico"><i data-ico="crown" class="w-5 h-5"></i></span>
+          <span class="qa-label">순위표</span>
+        </button>
+        <button id="btn-side-records" class="qa">
+          <span class="qa-ico"><i data-ico="trophy" class="w-5 h-5"></i></span>
+          <span class="qa-label">기록</span>
+          <span id="side-mission-dot" class="dot-badge hidden"></span>
+        </button>
+        <button id="btn-side-settings" class="qa">
+          <span class="qa-ico"><i data-ico="gear" class="w-5 h-5"></i></span>
+          <span class="qa-label">설정</span>
+        </button>
+        <button id="btn-side-guide" class="hidden"></button>
+        <button id="btn-side-shop" class="qa">
+          <span class="qa-ico"><i data-ico="shop" class="w-5 h-5"></i></span>
+          <span class="qa-label">상점</span>
+        </button>
+      </nav>
+
+      <!-- 지구본 -->
+      <section id="lobby-globe-wrap" class="card relative flex-1 min-h-[9.5rem] flex flex-col p-1.5">
+        <div class="flex items-center justify-between gap-2 px-2 pt-1 pb-0.5">
+          <span class="eyebrow">World Globe</span>
+          <span class="flex items-center gap-1 text-[0.6875rem] font-semibold text-[var(--sepia)] min-w-0"><i data-ico="pin" class="w-3.5 h-3.5 shrink-0"></i><span id="globe-where" class="truncate">-</span></span>
+        </div>
+        <div class="relative flex-1 min-h-[10rem]">
+          <canvas id="lobby-globe" class="absolute inset-0 w-full h-full touch-none cursor-grab" aria-label="지구본: 드래그로 돌리고, 두 손가락이나 휠로 확대"></canvas>
+          <div class="absolute right-1 bottom-1 flex flex-col gap-1">
+            <button id="btn-globe-in" class="btn btn-line w-8 h-8 rounded-[10px] !bg-[#fffcf4]" aria-label="확대">+</button>
+            <button id="btn-globe-out" class="btn btn-line w-8 h-8 rounded-[10px] !bg-[#fffcf4]" aria-label="축소">−</button>
+            <button id="btn-globe-home" class="btn btn-line w-8 h-8 rounded-[10px] !bg-[#fffcf4]" aria-label="현재 위치로"><i data-ico="pin" class="w-4 h-4"></i></button>
+            <button id="btn-globe-full" class="btn btn-ink w-8 h-8 rounded-[10px]" aria-label="크게 보기"><i data-ico="compass" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 레벨 선택 + 시작 -->
+      <section class="flex items-stretch gap-2">
+        <button id="btn-lobby-prev" class="btn btn-line w-14 rounded-[18px] shrink-0" aria-label="이전 레벨">
+          <i data-ico="chevL" class="w-6 h-6"></i>
+        </button>
+        <button id="btn-lobby-play" class="btn btn-ink play-btn flex-1 flex-col !gap-0.5 px-3">
+          <span id="lobby-play-level-wrap" class="flex items-center gap-2">
+            <i id="lobby-play-boss-icon" data-ico="crown" class="hidden w-5 h-5 text-[var(--gold-2)]"></i>
+            <span id="lobby-play-title" class="font-display text-[1.5rem] leading-none tabular-nums">레벨 1</span>
+            <span id="lobby-play-stars" class="hidden text-[0.875rem] text-[var(--gold-2)] tracking-tight"></span>
+          </span>
+          <span id="lobby-play-sub" class="text-[0.6875rem] font-semibold opacity-75 mt-1">입문 · 눌러서 시작</span>
+        </button>
+        <button id="btn-lobby-next" class="btn btn-line w-14 rounded-[18px] shrink-0" aria-label="다음 레벨">
+          <i data-ico="chevR" class="w-6 h-6"></i>
+        </button>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 2: 퍼즐 화면                                                  -->
+    <!-- =================================================================== -->
+    <div id="screen-game" class="hidden relative flex-1 flex flex-col justify-between min-h-[100dvh]">
+      <div id="game-backdrop"></div>
+
+      <header class="relative z-20 px-3 pt-3 pb-1 space-y-2">
+        <div class="top-bar flex items-center gap-2">
+          <button id="btn-game-home" class="btn btn-line w-10 h-10 rounded-full shrink-0" title="로비로">
+            <i data-ico="home" class="w-5 h-5"></i>
+          </button>
+          <div class="flex-1 text-center min-w-0">
+            <div id="game-subtitle-text" class="eyebrow truncate">괴베클리 테페</div>
+            <div id="game-title-text" class="font-display text-[1.25rem] leading-tight truncate">레벨 1</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div id="game-rule-chips" class="flex flex-wrap items-center gap-1 flex-1"></div>
+          <div class="flex items-center gap-1 shrink-0">
+            <span id="game-coins-box" class="chip tabular-nums">0G</span>
+            <span id="game-hearts-box" class="hidden chip !text-[var(--seal)] tracking-tight"></span>
+            <span id="game-err-box" class="chip tabular-nums">오류 0</span>
+          </div>
+        </div>
+
+        <div id="game-goal-row" class="flex items-center justify-center gap-1.5 flex-wrap">
+          <span class="chip tabular-nums"><i data-ico="clock" class="w-3.5 h-3.5 text-[var(--sepia)]"></i><span id="game-timer">00:00</span></span>
+          <span id="game-special-chip" class="hidden chip !bg-[#1d2b22] !text-white !border-[#1d2b22]"></span>
+          <span id="game-goal-chip" class="hidden chip tabular-nums"></span>
+          <span id="game-combo-chip" class="hidden chip !text-[#c27a12] tabular-nums"></span>
+        </div>
+
+        <div id="game-hint-banner" class="hidden card !bg-[#fbf1d6] !border-[var(--gold)] p-2.5 flex items-center justify-between gap-2 animate-modal">
+          <div class="text-[0.75rem] font-semibold text-[var(--ink)] leading-snug flex gap-1.5">
+            <i data-ico="bulb" class="w-4 h-4 shrink-0 text-[var(--gold)] mt-px"></i><span id="game-hint-text"></span>
+          </div>
+          <button id="btn-game-hint-fill" class="btn btn-ink px-2.5 py-1.5 rounded-[10px] text-[0.6875rem] shrink-0">
+            <span id="hint-fill-label">채우기</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-2.5 py-1">
+        <div id="board-frame" class="board-card max-w-full overflow-x-auto">
+          <div id="matrix-grid-container" class="relative flex justify-center items-center"></div>
+        </div>
+        <div class="mt-2.5 flex items-center gap-2 text-[0.6875rem] font-bold">
+          <span id="game-mode-pill" class="chip">확정 입력</span>
+          <button id="btn-auto-notes" class="chip hover:bg-white">자동 메모 · <span id="auto-notes-cost" class="ml-0.5 text-[var(--sepia)]">80G</span></button>
+        </div>
+      </main>
+
+      <footer class="relative z-20 px-2.5 pb-3 pt-2 space-y-1.5" style="background: linear-gradient(0deg, rgba(234,220,191,0.92) 0%, rgba(234,220,191,0.6) 70%, transparent 100%);">
+        <div id="shape-palette" class="grid grid-cols-6 gap-1.5"></div>
+        <div class="grid grid-cols-6 gap-0.5">
+          <button id="btn-tool-notes" class="tool-btn"><i data-ico="pencil" class="w-5 h-5"></i><span id="tool-notes-label">메모</span></button>
+          <button id="btn-tool-undo" class="tool-btn"><i data-ico="undo" class="w-5 h-5"></i><span>되돌리기</span></button>
+          <button id="btn-tool-redo" class="tool-btn"><i data-ico="redo" class="w-5 h-5"></i><span>다시</span></button>
+          <button id="btn-tool-hint" class="tool-btn"><i data-ico="bulb" class="w-5 h-5"></i><span id="tool-hint-label">힌트</span></button>
+          <button id="btn-tool-vnum" class="tool-btn"><i data-ico="hash" class="w-5 h-5"></i><span id="tool-vnum-label">숫자</span></button>
+          <button id="btn-tool-reset" class="tool-btn"><i data-ico="refresh" class="w-5 h-5"></i><span>초기화</span></button>
+        </div>
+        <button id="btn-verify-strict" class="hidden btn btn-seal w-full py-2 rounded-xl text-[0.75rem]">
+          <i data-ico="heart" data-fill="1" class="w-4 h-4"></i> 지금 보드 엄격 검증 (틀리면 하트 −1)
+        </button>
+      </footer>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 여정 연출: 다음 랜드마크로 이동                                      -->
+    <!-- =================================================================== -->
+    <div id="modal-journey" class="hidden fixed inset-0 z-[65] flex justify-center" style="background: radial-gradient(ellipse at 50% 40%, #1f5a80 0%, #0a1f33 78%);" onclick="journeyTap()">
+      <div class="relative w-full max-w-[460px] h-full">
+        <canvas id="journey-globe" class="absolute inset-0 w-full h-full"></canvas>
+        <div class="absolute inset-x-0 top-0 h-28 pointer-events-none" style="background: linear-gradient(180deg, #0a1f33, transparent);"></div>
+        <div class="absolute inset-x-0 bottom-0 h-72 pointer-events-none" style="background: linear-gradient(0deg, #0a1f33 25%, transparent);"></div>
+        <div id="journey-from" class="absolute top-6 inset-x-0 text-center text-[0.75rem] font-bold tracking-[0.14em] text-[#d9b968] transition-opacity duration-500">출발</div>
+        <div id="journey-caption" class="absolute inset-x-4 bottom-6 opacity-0 transition-all duration-700 pointer-events-none">
+          <div class="sheet paper-tex p-3.5 text-left" onclick="event.stopPropagation()">
+            <div class="relative rounded-[16px] overflow-hidden aspect-[16/9] w-full noart-box">
+              <span id="journey-noart">그림 준비 중</span>
+              <img id="journey-img" alt="" draggable="false" class="absolute inset-0 w-full h-full object-cover" />
+              
+            </div>
+            <div class="px-1 pt-3">
+              <div id="journey-eyebrow" class="eyebrow">다음 목적지</div>
+              <div id="journey-title" class="font-display text-[1.5rem] leading-tight mt-1">-</div>
+              <div class="flex items-center gap-1.5 text-[0.75rem] font-semibold text-[var(--sepia)] mt-1"><i data-ico="pin" class="w-3.5 h-3.5 shrink-0"></i><span id="journey-sub">-</span></div>
+              <p id="journey-desc" class="font-serif-kr text-[0.8125rem] leading-relaxed text-[var(--ink-2)] mt-2"></p>
+              <div id="journey-rules" class="flex flex-wrap gap-1 mt-2"></div>
+            </div>
+            <button id="btn-journey-go" class="btn btn-ink w-full mt-3 py-3 rounded-2xl text-[0.9375rem]" onclick="event.stopPropagation(); journeyTap()">탐험 시작</button>
+          </div>
+        </div>
+        <div class="absolute top-6 right-5 text-[0.6875rem] font-semibold text-[#e8dcc0]/50">눌러서 건너뛰기</div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 모달 0: 지구본 크게 보기                                             -->
+    <!-- =================================================================== -->
+    <div id="modal-globe" class="hidden fixed inset-0 z-50 overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[440px] h-[88vh] p-4 animate-modal flex flex-col gap-2">
+        <div class="flex items-start justify-between gap-2 px-1 pt-1">
+          <div class="min-w-0">
+            <div class="eyebrow">World Globe</div>
+            <h3 id="globe-modal-title" class="font-display text-[1.375rem] leading-tight truncate">-</h3>
+            <p id="globe-modal-sub" class="text-[0.75rem] font-semibold text-[var(--sepia)] truncate">-</p>
+          </div>
+          <button onclick="closeModal('modal-globe')" class="btn btn-ghost w-9 h-9 rounded-full shrink-0" aria-label="닫기"><i data-ico="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="relative flex-1 min-h-0 rounded-2xl overflow-hidden">
+          <canvas id="big-globe" class="absolute inset-0 w-full h-full touch-none cursor-grab"></canvas>
+          <div class="absolute right-2 bottom-2 flex flex-col gap-1.5">
+            <button onclick="bigGlobe && bigGlobe.zoomBy(1.5)" class="btn btn-line w-9 h-9 rounded-[11px] !bg-[#fffcf4]" aria-label="확대">+</button>
+            <button onclick="bigGlobe && bigGlobe.zoomBy(1/1.5)" class="btn btn-line w-9 h-9 rounded-[11px] !bg-[#fffcf4]" aria-label="축소">−</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-center gap-4 text-[0.6875rem] font-semibold text-[var(--ink-2)]">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#a2402c]"></span>현재·선택</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#c99a36] border border-[#6b4612]"></span>완전 복원</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#fffaf0] border border-[#4a3a2a]"></span>갈 수 있는 곳</span>
+        </div>
+        <!-- 달성한 곳 되짚기 -->
+        <div class="card p-2 flex items-center gap-2">
+          <button id="btn-tour-prev" class="btn btn-line w-11 h-11 rounded-full shrink-0" aria-label="이전 달성지로"><i data-ico="chevL" class="w-5 h-5"></i></button>
+          <button id="globe-tour-info" class="flex-1 min-w-0 flex items-center gap-2.5 text-left">
+            <span class="w-16 h-9 rounded-lg overflow-hidden shrink-0 noart-box"><img id="globe-tour-img" alt="" class="w-full h-full object-cover" /></span>
+            <span class="min-w-0">
+              <span id="globe-tour-step" class="eyebrow block">달성한 곳</span>
+              <span id="globe-tour-name" class="font-display text-[0.9375rem] leading-tight block truncate">-</span>
+              <span id="globe-tour-sub" class="text-[0.6875rem] font-semibold text-[var(--sepia)] block truncate">-</span>
+            </span>
+          </button>
+          <button id="btn-tour-next" class="btn btn-ink w-11 h-11 rounded-full shrink-0" aria-label="다음 달성지로"><i data-ico="chevR" class="w-5 h-5"></i></button>
+        </div>
+        <p id="globe-tour-hint" class="text-center text-[0.625rem] text-[var(--muted)]">이전 · 다음을 누르면 화살표를 따라 이동해요</p>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 모달 1: 탐험 지도 (21 랜드마크 도감 + 이동 + 체험 모드)             -->
+    <!-- =================================================================== -->
+    <div id="modal-worldmap" class="hidden fixed inset-0 z-50 overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[430px] p-4 animate-modal max-h-[90vh] flex flex-col gap-3">
+        <div id="atlas-list-view" class="flex flex-col gap-3 min-h-0 flex-1">
+          <div class="flex items-start justify-between gap-2 px-1 pt-1">
+            <div>
+              <div class="eyebrow">Explorer's Atlas</div>
+              <h3 class="font-display text-[1.375rem] leading-tight">탐험 지도</h3>
+              <p id="worldmap-summary" class="text-[0.75rem] text-[var(--sepia)] font-semibold tabular-nums mt-0.5"></p>
+            </div>
+            <button onclick="closeModal('modal-worldmap')" class="btn btn-ghost w-9 h-9 rounded-full shrink-0" aria-label="닫기"><i data-ico="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="card p-3 space-y-2.5">
+            <div class="flex items-center gap-2">
+              <input type="number" id="input-jump-lv" min="1" max="10000" placeholder="레벨로 이동 (1~10000)" class="flex-1 min-w-0 px-3 py-2 rounded-[11px] border-[1.5px] border-[var(--line-2)] bg-[#fffcf4] text-[0.875rem] font-semibold text-[var(--ink)] focus:outline-none focus:border-[var(--ink)] tabular-nums" />
+              <button id="btn-jump-go" class="btn btn-ink px-4 py-2 rounded-[11px] text-[0.8125rem] shrink-0">이동</button>
+            </div>
+            <label id="sandbox-row" class="flex items-center justify-between gap-3 text-[0.75rem] font-semibold text-[var(--ink-2)] cursor-pointer">
+              <span>체험 모드 · 모든 챕터 자유 이동</span>
+              <span class="shrink-0"><input type="checkbox" id="chk-sandbox" class="sr-only" /><span class="game-switch block"></span></span>
+            </label>
+          </div>
+
+          <div id="worldmap-list" class="grid grid-cols-2 auto-rows-max content-start gap-2.5 overflow-y-auto pr-0.5 pb-1 min-h-0 flex-1"></div>
+        </div>
+
+        <!-- 상세 보기 -->
+        <div id="atlas-detail-view" class="hidden flex flex-col gap-3 overflow-y-auto min-h-0"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 모달: 순위표                                                        -->
+    <!-- =================================================================== -->
+    <div id="modal-ranking" class="hidden fixed inset-0 z-50 overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[420px] p-5 animate-modal max-h-[88vh] flex flex-col gap-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="eyebrow">Leaderboard</div>
+            <h3 class="font-display text-[1.375rem] leading-tight">탐험가 순위</h3>
+            <p class="text-[0.6875rem] font-semibold text-[var(--muted)] mt-0.5">가장 높은 레벨을 깬 순서예요 · 같으면 별이 많은 순</p>
+          </div>
+          <button onclick="closeModal('modal-ranking')" class="btn btn-ghost w-9 h-9 rounded-full" aria-label="닫기"><i data-ico="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="ranking-list" class="space-y-2 overflow-y-auto pr-0.5 flex-1 min-h-0"></div>
+        <div class="card p-3 space-y-2">
+          <div class="text-[0.75rem] font-bold text-[var(--ink-2)]">새 탐험가 추가 <span class="font-semibold text-[var(--muted)]">(이 기기에서 따로 진행)</span></div>
+          <div class="flex gap-2">
+            <input id="input-new-player" maxlength="12" placeholder="이름 (최대 12자)" class="flex-1 min-w-0 px-3 py-2 rounded-[12px] border-[1.5px] border-[#dbeacd] bg-white text-[0.875rem] font-semibold focus:outline-none focus:border-[#3c9a4e]" />
+            <button id="btn-add-player" class="btn btn-ink px-4 py-2 rounded-[12px] text-[0.8125rem] shrink-0">추가</button>
+          </div>
+        </div>
+        <p class="text-center text-[0.625rem] text-[var(--muted)] leading-relaxed">지금은 이 기기에 저장된 탐험가끼리의 순위예요.<br />다른 사람과 겨루는 온라인 순위는 서버를 연결해야 해요.</p>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 모달 2: 자유 퍼즐 생성기                                            -->
+    <!-- =================================================================== -->
+    <div id="modal-custom" class="hidden fixed inset-0 z-50 overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[420px] p-5 animate-modal max-h-[90vh] flex flex-col gap-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="eyebrow">Workshop</div>
+            <h3 class="font-display text-[1.375rem] leading-tight">자유 퍼즐 생성기</h3>
+          </div>
+          <button onclick="closeModal('modal-custom')" class="btn btn-ghost w-9 h-9 rounded-full" aria-label="닫기"><i data-ico="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="space-y-3 overflow-y-auto pr-0.5 text-[0.75rem] font-semibold">
+          <div class="card p-3 space-y-2">
+            <div class="text-[var(--sepia)]">격자 크기</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-csize="3" class="csize-btn btn btn-line py-2 rounded-[11px] text-[0.875rem]">3×3</button>
+              <button data-csize="4" class="csize-btn btn btn-line py-2 rounded-[11px] text-[0.875rem]">4×4</button>
+              <button data-csize="5" class="csize-btn btn btn-line py-2 rounded-[11px] text-[0.875rem]">5×5</button>
+            </div>
+          </div>
+
+          <div class="card p-3 space-y-2">
+            <div class="text-[var(--sepia)]">추가 유물 (원·삼각·사각 기본 포함)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="opt"><input type="checkbox" id="opt-pentagon" class="sr-only" checked /><span>오각 인장 (5)</span></label>
+              <label class="opt"><input type="checkbox" id="opt-hexagon" class="sr-only" /><span>육각 성물 (6)</span></label>
+            </div>
+          </div>
+
+          <div class="card p-3 space-y-2">
+            <div class="text-[var(--sepia)]">규칙 조합</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="opt"><input type="checkbox" id="opt-notouch" class="sr-only" /><span>인접 금지</span></label>
+              <label class="opt"><input type="checkbox" id="opt-latin" class="sr-only" /><span>라틴 방진</span></label>
+              <label class="opt"><input type="checkbox" id="opt-ineq" class="sr-only" checked /><span>부등호 &gt; &lt;</span></label>
+              <label class="opt"><input type="checkbox" id="opt-diags" class="sr-only" /><span>대각선 합</span></label>
+              <label class="opt"><input type="checkbox" id="opt-cages" class="sr-only" checked /><span>합계 구역</span></label>
+              <label class="opt"><input type="checkbox" id="opt-blind" class="sr-only" /><span>블라인드 홀/짝</span></label>
+              <label class="opt"><input type="checkbox" id="opt-links" class="sr-only" /><span>짝 링크 = ≠</span></label>
+              <label class="opt"><input type="checkbox" id="opt-fog" class="sr-only" /><span>안개</span></label>
+              <label class="opt col-span-2"><input type="checkbox" id="opt-survival" class="sr-only" /><span>서바이벌 (하트 3개)</span></label>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-start-custom" class="btn btn-ink w-full py-3.5 rounded-2xl text-[1rem]">퍼즐 만들기</button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 모달 3: 규칙 안내                                                   -->
+    <!-- =================================================================== -->
+    <div id="modal-guide" class="hidden fixed inset-0 z-50 overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[420px] p-5 animate-modal max-h-[90vh] flex flex-col gap-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="eyebrow">Field Manual</div>
+            <h3 class="font-display text-[1.375rem] leading-tight">탐험 규칙</h3>
+          </div>
+          <button onclick="closeModal('modal-guide')" class="btn btn-ghost w-9 h-9 rounded-full" aria-label="닫기"><i data-ico="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="space-y-3 overflow-y-auto pr-0.5 text-[0.75rem] text-[var(--ink-2)] leading-relaxed">
+          <div class="card p-3">
+            <div class="font-display text-[0.9375rem] text-[var(--ink)] mb-2">유물 5종 · 꼭짓점 값</div>
+            <div id="guide-shape-list" class="grid grid-cols-5 gap-1.5 text-center"></div>
+          </div>
+
+          <div class="card p-3 space-y-1.5">
+            <div class="font-display text-[0.9375rem] text-[var(--ink)]">기본 규칙</div>
+            <p>각 행·열 끝의 숫자는 그 줄에 놓인 유물 <b>꼭짓점 수의 합</b>이에요. 합이 모두 맞으면 랜드마크 한 조각을 되살려요. 한 장소의 레벨을 모두 풀면 그림이 완전히 되살아나요.</p>
+          </div>
+
+          <div class="card p-3 space-y-1">
+            <div class="font-display text-[0.9375rem] text-[var(--ink)] mb-1">조작 · 코인</div>
+            <p>• 칸을 고르고 아래 유물을 눌러요. 정답과 다른 유물은 놓이지 않고 실수로 세요(한 판에 3번이면 실패).</p>
+            <p>• 메모: 후보를 칸에 작게 적어 둬요 · 자동 메모: 가능한 후보를 한 번에 적어요 (80G)</p>
+            <p>• 힌트: 한 판에 3번까지 써요. 풀 곳을 알려 주고, [채우기]를 누르면 그 칸을 채워 줘요.</p>
+            <p>• 도중에 나가도 진행 상황을 저장해 두니 이어서 풀 수 있어요.</p>
+          </div>
+
+          <div class="card p-3 space-y-1">
+            <div class="font-display text-[0.9375rem] text-[var(--ink)] mb-1">챕터별 새 규칙</div>
+            <div id="guide-chapter-list" class="space-y-1"></div>
+          </div>
+        </div>
+
+        <button onclick="closeModal('modal-guide')" class="btn btn-ink w-full py-3 rounded-2xl text-[0.9375rem]">확인</button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 모달 4: 기록 · 과제                                                  -->
+    <!-- =================================================================== -->
+    <div id="modal-records" class="hidden fixed inset-0 z-50 overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[420px] p-5 animate-modal max-h-[88vh] flex flex-col gap-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="eyebrow">Logbook</div>
+            <h3 class="font-display text-[1.375rem] leading-tight">탐험 기록 · 과제</h3>
+          </div>
+          <button onclick="closeModal('modal-records')" class="btn btn-ghost w-9 h-9 rounded-full" aria-label="닫기"><i data-ico="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="records-stats-grid" class="grid grid-cols-4 gap-2 text-center"></div>
+        <div class="orn-rule">과제 보상</div>
+        <div id="missions-list" class="space-y-2 overflow-y-auto pr-0.5 flex-1"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 모달 5: 설정                                                        -->
+    <!-- =================================================================== -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-50 overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[360px] p-5 animate-modal space-y-4">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="eyebrow">Settings</div>
+            <h3 class="font-display text-[1.375rem] leading-tight">설정</h3>
+          </div>
+          <button onclick="closeModal('modal-settings')" class="btn btn-ghost w-9 h-9 rounded-full" aria-label="닫기"><i data-ico="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="card p-3.5 space-y-3 text-[0.875rem] font-semibold">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>효과음</span>
+            <span><input type="checkbox" id="set-sound" class="sr-only" checked /><span class="game-switch block"></span></span>
+          </label>
+          <label class="flex items-center justify-between cursor-pointer pt-3 border-t border-[var(--line)]">
+            <span>유물 위 꼭짓점 숫자</span>
+            <span><input type="checkbox" id="set-vnum" class="sr-only" checked /><span class="game-switch block"></span></span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-set-tutorial" class="btn btn-line py-2.5 rounded-2xl text-[0.8125rem]"><i data-ico="play" class="w-4 h-4"></i>튜토리얼 보기</button>
+          <button id="btn-set-rules" class="btn btn-line py-2.5 rounded-2xl text-[0.8125rem]"><i data-ico="book" class="w-4 h-4"></i>게임 규칙</button>
+        </div>
+        <button id="btn-reset-save-ask" class="btn btn-line w-full py-2.5 rounded-2xl text-[0.8125rem] !text-[var(--seal)]">진행 데이터 초기화</button>
+        <div id="reset-confirm-box" class="hidden card !border-[var(--seal)] p-3 text-center space-y-2">
+          <div class="text-[0.75rem] font-bold text-[var(--seal)]">모든 복원 기록과 코인을 초기화할까요?</div>
+          <div class="flex gap-2">
+            <button id="btn-reset-cancel" class="btn btn-line flex-1 py-2 rounded-[11px] text-[0.75rem]">닫기</button>
+            <button id="btn-reset-confirm" class="btn btn-seal flex-1 py-2 rounded-[11px] text-[0.75rem]">초기화</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 모달 6: 클리어                                                      -->
+    <!-- =================================================================== -->
+    <div id="modal-victory" class="hidden fixed inset-0 z-50 overlay flex items-center justify-center p-4">
+      <div class="sheet paper-tex w-full max-w-[380px] p-5 text-center animate-modal max-h-[94dvh] overflow-y-auto">
+        <div id="vic-hero-wrap" class="hidden mb-3">
+          <div id="vic-hero" class="hero !rounded-[14px]">
+            <img id="vic-hero-sketch" class="hero-sketch" alt="" draggable="false" />
+            <div id="vic-hero-tiles" class="hero-tiles"></div>
+            <div class="hero-vignette"></div>
+            <div id="vic-hero-count" class="absolute right-2.5 bottom-2 font-display text-[0.875rem] text-[#fbf3e1] tabular-nums">0 / 50</div>
+            <div id="vic-stamp" class="stamp hidden left-3 top-3 animate-stamp">완전 복원</div>
+          </div>
+        </div>
+        <div id="vic-stars" class="flex items-center justify-center gap-1.5 mb-1"></div>
+        <div id="vic-badge" class="eyebrow mb-1">레벨 1 클리어</div>
+        <h3 id="vic-title" class="font-display text-[1.5rem] leading-tight mb-1">조각 하나를 되살렸어요</h3>
+        <p id="vic-desc" class="text-[0.75rem] font-semibold text-[var(--sepia)] mb-2 [text-wrap:balance]"></p>
+        <div id="vic-goal" class="text-[0.6875rem] font-bold text-[var(--ink-2)] mb-2"></div>
+        <div id="vic-extras" class="hidden mb-3 space-y-1.5 text-left"></div>
+
+        <div class="grid grid-cols-3 gap-2 mb-4">
+          <div class="card p-2">
+            <div class="text-[0.625rem] font-bold text-[var(--muted)]">보상</div>
+            <div id="vic-coin-reward" class="font-display text-[1rem] text-[var(--gold)] tabular-nums">+150</div>
+          </div>
+          <div class="card p-2">
+            <div class="text-[0.625rem] font-bold text-[var(--muted)]">시간</div>
+            <div id="vic-time" class="font-display text-[1rem] text-[var(--navy)] tabular-nums">00:00</div>
+          </div>
+          <div class="card p-2">
+            <div class="text-[0.625rem] font-bold text-[var(--muted)]">실수 / 힌트</div>
+            <div id="vic-stats" class="font-display text-[1rem] text-[var(--seal)] tabular-nums">0 / 0</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <button id="btn-vic-next" class="btn btn-ink w-full py-3.5 rounded-2xl text-[1rem]">다음 레벨</button>
+          <div class="flex gap-2">
+            <button id="btn-vic-home" class="btn btn-line flex-1 py-3 rounded-2xl text-[0.875rem]">로비로</button>
+            <button id="btn-vic-share" class="btn btn-line flex-1 py-3 rounded-2xl text-[0.875rem]"><i data-ico="send" class="w-4 h-4"></i>도전장 보내기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+
+    <!-- v6 모달: 장소 퀴즈 -->
+    <div id="modal-quiz" class="hidden fixed inset-0 z-[60] overlay flex items-center justify-center p-4">
+      <div class="sheet paper-tex w-full max-w-[380px] p-5 animate-modal max-h-[94dvh] overflow-y-auto">
+        <div class="eyebrow">Explorer Quiz</div>
+        <h3 id="quiz-title" class="font-display text-[1.25rem] leading-tight mt-0.5 mb-2">탐험 퀴즈</h3>
+        <img id="quiz-img" class="hidden w-full aspect-[16/9] object-cover rounded-[14px] mb-3" alt="" draggable="false" />
+        <p id="quiz-q" class="text-[0.9375rem] font-bold text-[var(--ink)] leading-snug mb-3"></p>
+        <div id="quiz-opts" class="grid gap-2"></div>
+        <p id="quiz-result" class="hidden text-[0.8125rem] font-semibold leading-relaxed mt-3"></p>
+        <button id="btn-quiz-next" class="hidden btn btn-ink w-full mt-3 py-3.5 rounded-2xl text-[0.9375rem]">계속</button>
+      </div>
+    </div>
+
+    <!-- v6 모달: 탐험 도감 (카드 · 칭호) -->
+    <div id="modal-collection" class="hidden fixed inset-0 z-50 overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[460px] p-4 animate-modal h-[92dvh] flex flex-col gap-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="eyebrow">Collection</div>
+            <h3 class="font-display text-[1.375rem] leading-tight">탐험 도감</h3>
+            <p id="collect-summary" class="text-[0.6875rem] font-semibold text-[var(--muted)] mt-0.5"></p>
+          </div>
+          <button onclick="closeModal('modal-collection')" class="btn btn-ghost w-9 h-9 rounded-full" aria-label="닫기"><i data-ico="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="flex gap-1.5">
+          <button id="tab-collect-cards" class="btn btn-ink flex-1 py-2 rounded-[12px] text-[0.8125rem]">카드</button>
+          <button id="tab-collect-titles" class="btn btn-line flex-1 py-2 rounded-[12px] text-[0.8125rem]">칭호</button>
+        </div>
+        <div id="collect-body" class="flex-1 min-h-0 overflow-y-auto pr-0.5"></div>
+      </div>
+    </div>
+
+    <!-- v6 모달: 받은 도전장 / 도전장 보내기 -->
+    <div id="modal-challenge" class="hidden fixed inset-0 z-[60] overlay flex items-center justify-center p-4">
+      <div class="sheet paper-tex w-full max-w-[360px] p-6 text-center animate-modal">
+        <i data-ico="send" class="block w-9 h-9 mx-auto mb-2 text-[var(--seal)]"></i>
+        <div class="eyebrow">Challenge</div>
+        <h3 id="chal-title" class="font-display text-[1.375rem] leading-tight mb-1">도전장이 도착했어요</h3>
+        <p id="chal-desc" class="text-[0.8125rem] font-semibold text-[var(--ink-2)] leading-relaxed mb-3"></p>
+        <input id="chal-link" class="hidden w-full mb-3 px-3 py-2.5 rounded-[12px] border border-[var(--line-2)] bg-white text-[0.75rem] font-semibold" readonly />
+        <div class="flex gap-2">
+          <button id="btn-chal-close" class="btn btn-line flex-1 py-3 rounded-2xl text-[0.8125rem]">닫기</button>
+          <button id="btn-chal-go" class="btn btn-ink flex-1 py-3 rounded-2xl text-[0.8125rem]">도전하기</button>
+        </div>
+      </div>
+    </div>
+    <!-- v7 모달: 상점 -->
+    <div id="modal-shop" class="hidden fixed inset-0 z-[60] overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[420px] p-4 animate-modal max-h-[92dvh] flex flex-col gap-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="eyebrow">Shop</div>
+            <h3 class="font-display text-[1.375rem] leading-tight">탐험 상점</h3>
+            <p id="shop-summary" class="text-[0.6875rem] font-semibold text-[var(--muted)] mt-0.5"></p>
+          </div>
+          <button onclick="closeModal('modal-shop')" class="btn btn-ghost w-9 h-9 rounded-full" aria-label="닫기"><i data-ico="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="shop-notice" class="hidden card !bg-[#fff4ec] !border-[#e0573f] p-3 text-[0.8125rem] font-bold text-[#8a3a10]"></div>
+        <div id="shop-body" class="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- v9 모달: 탐험가 레벨 · 탐험 장비 -->
+    <div id="modal-explorer" class="hidden fixed inset-0 z-[60] overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[420px] p-4 animate-modal max-h-[92dvh] flex flex-col gap-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="eyebrow">Explorer</div>
+            <h3 id="exp-title" class="font-display text-[1.375rem] leading-tight">견습 탐험가 · Lv 1</h3>
+          </div>
+          <button onclick="closeModal('modal-explorer')" class="btn btn-ghost w-9 h-9 rounded-full" aria-label="닫기"><i data-ico="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="card p-3">
+          <div class="flex items-center justify-between text-[0.6875rem] font-bold"><span class="text-[var(--muted)]">경험치</span><span id="exp-num" class="tabular-nums text-[#7b5cc4]">0 / 50</span></div>
+          <div class="h-2.5 rounded-full bg-[#e6f0da] mt-1.5 overflow-hidden"><div id="exp-bar" class="h-full rounded-full bg-[#7b5cc4] transition-all" style="width:0%"></div></div>
+          <p id="exp-next" class="text-[0.75rem] font-bold text-[var(--ink)] mt-2"></p>
+          <p class="text-[0.6875rem] font-semibold text-[var(--muted)] mt-0.5">처음 깬 판·별 3개·수호자 판은 경험치를 더 받아요.</p>
+        </div>
+        <div class="flex items-baseline justify-between px-0.5">
+          <span class="eyebrow">탐험 장비</span>
+          <span id="exp-gold" class="text-[0.6875rem] font-bold text-[#c27a12] tabular-nums"></span>
+        </div>
+        <div id="exp-gear" class="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- v8 모달: 오늘의 탐험 · 출석 · 겨울 축제 -->
+    <div id="modal-daily" class="hidden fixed inset-0 z-[60] overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[420px] p-4 animate-modal max-h-[92dvh] flex flex-col gap-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="eyebrow">Daily</div>
+            <h3 class="font-display text-[1.375rem] leading-tight">오늘의 탐험</h3>
+            <p id="daily-date" class="text-[0.6875rem] font-semibold text-[var(--muted)] mt-0.5"></p>
+          </div>
+          <button onclick="closeModal('modal-daily')" class="btn btn-ghost w-9 h-9 rounded-full" aria-label="닫기"><i data-ico="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="daily-body" class="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- v8 모달: 갈림길 -->
+    <div id="modal-branch" class="hidden fixed inset-0 z-[67] overlay flex items-center justify-center p-4">
+      <div class="sheet paper-tex w-full max-w-[400px] p-5 animate-modal">
+        <div class="eyebrow">Crossroads</div>
+        <h3 class="font-display text-[1.375rem] leading-tight">어느 길로 갈까요?</h3>
+        <p class="text-[0.75rem] font-semibold text-[var(--muted)] mt-1 mb-3">두 목적지 가운데 한 곳을 먼저 탐험해요. 고르지 않은 곳은 그다음 목적지가 돼요.</p>
+        <div id="branch-opts" class="grid gap-2.5"></div>
+      </div>
+    </div>
+
+    <!-- v8 모달: 처음 보는 장치 안내 -->
+    <div id="modal-tip" class="hidden fixed inset-0 z-[72] overlay flex items-center justify-center p-5">
+      <div class="sheet paper-tex w-full max-w-[340px] p-5 text-center animate-modal">
+        <img src="assets/guide/guide_1.webp" alt="" draggable="false" class="guide-face w-20 h-20 mx-auto mb-2" />
+        <div class="eyebrow">처음 만나는 장치</div>
+        <h3 id="tip-title" class="font-display text-[1.25rem] leading-tight mt-1"></h3>
+        <p id="tip-body" class="text-[0.8125rem] font-semibold text-[var(--ink-2)] leading-relaxed mt-2"></p>
+        <button id="btn-tip-ok" class="btn btn-ink w-full mt-4 py-3 rounded-2xl text-[0.875rem]">알겠어요</button>
+      </div>
+    </div>
+
+    <!-- v7 모달: 그림 맞추기 (카드 화면 안 하나의 판 · 확대/축소 · 조각끼리 합치기) -->
+    <div id="modal-jigsaw" class="hidden fixed inset-0 z-[66] overlay flex items-center justify-center p-2.5">
+      <div class="sheet paper-tex w-full max-w-[460px] h-[94dvh] p-3.5 animate-modal flex flex-col gap-2.5">
+        <div class="flex items-start justify-between gap-2 px-0.5">
+          <div class="min-w-0">
+            <div class="eyebrow">Picture Puzzle</div>
+            <h3 id="jig-title" class="font-display text-[1.25rem] leading-tight truncate">그림 맞추기</h3>
+            <p class="text-[0.6875rem] font-semibold text-[var(--muted)] mt-0.5">맞는 조각끼리 가까이 놓으면 붙어요</p>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[0.625rem] font-bold text-[var(--muted)]">연결</div>
+            <div id="jig-progress" class="font-display text-[1.125rem] tabular-nums">0</div>
+          </div>
+        </div>
+        <div id="jig-stage" class="relative flex-1 min-h-0 overflow-hidden rounded-[16px] select-none border border-[var(--line)]" style="touch-action:none;background:linear-gradient(180deg,#eef6e6 0%,#dfeccf 100%)">
+          <div id="jig-world" class="absolute left-0 top-0" style="transform-origin:0 0"></div>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-jig-skip" class="btn btn-ghost px-3 py-2 rounded-[10px] text-[0.75rem] text-[var(--muted)]">건너뛰기</button>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-jig-out" class="btn btn-line w-10 h-10 rounded-[12px] text-[1.25rem]" aria-label="축소">−</button>
+            <button id="btn-jig-in" class="btn btn-line w-10 h-10 rounded-[12px] text-[1.25rem]" aria-label="확대">+</button>
+            <button id="btn-jig-fit" class="btn btn-line h-10 px-3 rounded-[12px] text-[0.75rem]">전체 보기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- v7 모달: 설명판 -->
+    <div id="modal-plaque" class="hidden fixed inset-0 z-[66] overlay flex items-center justify-center p-3">
+      <div class="sheet paper-tex w-full max-w-[420px] !p-0 overflow-hidden animate-modal max-h-[94dvh] flex flex-col">
+        <img id="plq-img" class="w-full aspect-[16/9] object-cover shrink-0" alt="" draggable="false" />
+        <div class="p-5 overflow-y-auto">
+          <div id="plq-eyebrow" class="eyebrow"></div>
+          <h3 id="plq-title" class="font-display text-[1.5rem] leading-tight mt-0.5"></h3>
+          <div id="plq-sub" class="text-[0.75rem] font-semibold text-[var(--sepia)] mt-1"></div>
+          <div class="mt-3 pl-3 border-l-[3px] border-[#e9a93a]">
+            <p id="plq-story" class="font-serif-kr text-[0.875rem] leading-[1.75] text-[var(--ink)]"></p>
+          </div>
+          <div id="plq-reward" class="hidden mt-3 text-[0.75rem] font-bold text-[#c27a12]"></div>
+          <div class="flex items-center gap-2 mt-3">
+            <img src="assets/guide/guide_1.webp" alt="" draggable="false" class="guide-face w-10 h-10 shrink-0" />
+            <div class="guide-bubble min-w-0 flex-1"><p id="plq-guide" class="text-[0.75rem] font-semibold leading-snug"></p></div>
+          </div>
+          <div id="plq-rules" class="flex flex-wrap gap-1 mt-2"></div>
+          <button id="btn-plq-go" class="btn btn-ink w-full mt-4 py-3.5 rounded-2xl text-[0.9375rem]">탐험 시작</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 모달 7: 서바이벌 실패                                                -->
+    <!-- =================================================================== -->
+    <div id="modal-gameover" class="hidden fixed inset-0 z-50 overlay flex items-center justify-center p-4">
+      <div class="sheet paper-tex w-full max-w-[350px] p-6 text-center animate-modal">
+        <i data-ico="x" class="block w-10 h-10 mx-auto mb-2 text-[var(--seal)]"></i>
+        <h3 id="gameover-title" class="font-display text-[1.375rem] mb-1">하트를 모두 썼어요</h3>
+        <p id="gameover-desc" class="text-[0.75rem] font-semibold text-[var(--sepia)] mb-4 leading-relaxed">하트가 모두 떨어지면 처음부터 다시 도전해야 해요.</p>
+        <button id="btn-go-continue" class="btn btn-gold w-full py-3.5 rounded-2xl text-[0.9375rem] mb-2">이어서 하기 · 800G</button>
+        <div class="flex gap-2">
+          <button id="btn-go-home" class="btn btn-line flex-1 py-3 rounded-2xl text-[0.8125rem]">포기하기</button>
+          <button id="btn-go-retry" class="btn btn-ink flex-1 py-3 rounded-2xl text-[0.8125rem]">처음부터 다시</button>
+        </div>
+        <p id="gameover-heart-note" class="text-[0.6875rem] font-semibold text-[var(--muted)] mt-2.5">포기하거나 처음부터 다시 하면 하트 1개가 줄어요</p>
+      </div>
+    </div>
+  </div>
+
