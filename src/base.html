@@ -3328,7 +3328,7 @@
         Sound.erase();
         // 서바이벌에서 초기화로 하트를 회복하는 꼼수 방지
         const keepLives = state.puzzle.rules.survival ? state.lives : 3;
-        const keepMistakes = state.puzzle.rules.survival ? state.mistakes : 0;
+        const keepMistakes = state.puzzle.rules.survival || (state.sessionMeta && state.sessionMeta.card) ? state.mistakes : 0;
         initGameSession(
           state.puzzle,
           document.getElementById('game-title-text').textContent,

@@ -120,7 +120,7 @@
       } else if (s === 3) {
         tutSpot(document.getElementById('game-err-box'), '다른 유물을 놓으면 놓이지 않고 <b>실수</b>로 세요. 한 판에 실수가 3번이면 실패해요.', { count: cnt });
       } else if (s === 4) {
-        tutSpot(document.getElementById('btn-tool-hint'), '막히면 <b>힌트</b>를 눌러요. 어느 칸부터 풀면 좋은지 알려 줘요. 한 판에 3번까지 쓸 수 있어요.', { count: cnt });
+        tutSpot(document.getElementById('btn-tool-hint'), '막히면 <b>힌트</b>를 눌러요. 지금 풀 수 있는 칸을 알려 주고, 왜 그런지도 설명해 줘요. 한 판에 3번까지 쓸 수 있어요.', { count: cnt });
       } else if (s === 5) {
         tutSpot(document.getElementById('btn-tool-notes'), '<b>메모</b>를 켜면 들어갈 수 있는 유물 후보를 칸에 작게 적어 둘 수 있어요.', { count: cnt });
       } else if (s === 6) {

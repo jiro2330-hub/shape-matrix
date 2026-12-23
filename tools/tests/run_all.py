@@ -115,7 +115,7 @@ async def t04_levels(b):
          200, 250, 400, 401, 500, 777, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 9999, 10000]
     ctx, pg = await new_page(b)
     await pg.evaluate(CLEAN)
-    rows = await pg.evaluate("""(lvs)=>{state.sandboxMode=true;const out=[];
+    rows = await pg.evaluate("""(lvs)=>{state.sandboxMode=true;state.save.cardOff=true;const out=[];
       for(const lv of lvs){state.save.energy={n:5,t:Date.now()};const t0=performance.now();
         try{startCampaignLevel(lv,true);}catch(e){out.push([lv,-1,String(e)]);continue}
         const ms=performance.now()-t0, p=state.puzzle, r=findTwoSolutions(p,400000);
@@ -140,11 +140,12 @@ async def t05_layout(b):
     for w in widths:
         h = {360: 740, 375: 667, 390: 844, 430: 932}[w]
         ctx, pg = await new_page(b, w, h, '?toss=1')
-        await pg.evaluate("state.save.tut10=true;state.save.highestCleared=3;state.save.energy={n:3,t:Date.now()};" + TIPS_SEEN + ";updateHud();renderLobby()")
+        await pg.evaluate("state.save.tut10=true;state.save.cardOff=true;state.save.highestCleared=3;state.save.energy={n:3,t:Date.now()};" + TIPS_SEEN + ";updateHud();renderLobby()")
         await pg.evaluate(CLEAN); await pg.wait_for_timeout(300)
         for screen in ['lobby', 'game']:
             if screen == 'game':
                 await pg.evaluate("startCampaignLevel(23,true)"); await pg.wait_for_timeout(500); await pg.evaluate(CLEAN)
+            check(f't05 {w}px {screen}: 그 화면이 맞음', await pg.evaluate("state.screen") == screen)
             await pg.wait_for_timeout(400)  # 닫힌 뒤 늦게 뜨는 창이 있으면 이 사이에 뜬다
             opened = await pg.evaluate(OPEN_WINDOWS)  # 찍기 직전 확인
             hit = await pg.evaluate("""()=>{const W=innerWidth,top=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0);const out=[];
@@ -191,7 +192,7 @@ async def t06_juice_gear(b):
     await pg.evaluate(CLEAN)
     fixed = []
     for f in [0, 2, 3]:
-        await pg.evaluate(f"state.save.fails={{23:{f}}}; state.save.energy={{n:5,t:Date.now()}}; startCampaignLevel(23,true)")
+        await pg.evaluate(f"state.save.cardOff=true; state.save.fails={{23:{f}}}; state.save.energy={{n:5,t:Date.now()}}; startCampaignLevel(23,true)")
         await pg.evaluate(CLEAN)
         fixed.append(await pg.evaluate("state.puzzle.fixed.length"))
     check('t06 막힌 판 도우미 (+0/+1/+2)', fixed[1] == fixed[0] + 1 and fixed[2] == fixed[0] + 2, str(fixed))
@@ -291,8 +292,130 @@ async def t09_sound(b):
     await ctx.close()
 
 
+async def t10_logic(b):
+    """v11: 찍지 않고 풀리는지, 힌트 설명이 늘 맞는지, 새 규칙 순서"""
+    lv = list(range(1, 51)) + [57, 82, 111, 212, 293, 399, 573, 827, 1000, 1873, 2922] if QUICK else \
+        list(range(1, 121)) + list(range(121, 1001, 17)) + list(range(1001, 10001, 190)) + [10000]
+    ctx, pg = await new_page(b)
+    rows = await pg.evaluate("""(ls)=>ls.map(l=>{const p=generateUniquePuzzle({...getLevelConfig(l),level:l},hashSeed(`SHAPE_MATRIX_WORLDTOUR_LV_${l}`));
+        if(l%3===0&&l>10){p.rules.fog=true;makeLogical(p,l)}  // 안개 카드도 섞어서
+        const seen=p.rules.fog?fogStart(p):null;
+        const bd=p.solution.map((r,i)=>r.map((x,j)=>p.fixed.some(f=>f[0]===i&&f[1]===j)?x:null));let stuck=0,wrong=0,blind=0;
+        while(!bd.every(r=>r.every(Boolean))){const h=explainNext(p,bd,seen);if(!h){stuck=1;break}const [r,c]=h.cell;if(seen&&!seen[r][c])blind=1;if(seen)fogOpen(seen,r,c);if(bd[r][c]||h.shape!==p.solution[r][c]){wrong=1;break}bd[r][c]=h.shape}
+        return [l,p.rules.fog?(fogRun(p,l>LG_SIMPLE_MAX)?1:0):logicLeft(p,l>LG_SIMPLE_MAX),stuck,wrong,blind]})""", lv)
+    check(f't10 레벨 {len(lv)}개 논리로 끝까지 풀림', not [r for r in rows if r[1]], str([r[0] for r in rows if r[1]][:5]))
+    check('t10 힌트 설명만으로 끝까지 풀림', not [r for r in rows if r[2]], str([r[0] for r in rows if r[2]][:5]))
+    check('t10 틀린 설명 없음', not [r for r in rows if r[3]], str([r[0] for r in rows if r[3]][:5]))
+    check('t10 안개 판: 가려진 칸을 답으로 말하지 않음', not [r for r in rows if r[4]], str([r[0] for r in rows if r[4]][:5]))
+    first = await pg.evaluate("""()=>{const f={};for(let l=1;l<=50;l++){const c=getLevelConfig(l);Object.keys(c.rules).forEach(k=>{if(c.rules[k]&&!f[k])f[k]=l});if(c.shapes.includes('P')&&!f.P)f.P=l}return f}""")
+    want = {'inequalities': 7, 'noTouch': 14, 'cages': 21, 'diagonals': 27, 'links': 34, 'P': 41, 'blindParity': 46}
+    check('t10 새 규칙이 나오는 레벨', all(first.get(k) == v for k, v in want.items()), str(first))
+    await ctx.close()
+
+
+async def t11_hint(b):
+    """v11: 힌트 힌트 1번 = 위치 → 이유 → 채우기"""
+    ctx, pg = await new_page(b)
+    await pg.evaluate(CLEAN)
+    await pg.evaluate("state.save.energy={n:5,t:Date.now()};state.save.coins=1000;" + TIPS_SEEN + ";startCampaignLevel(57,true)")
+    if await pg.evaluate("!document.getElementById('modal-card').classList.contains('hidden')"):
+        await pg.click('#btn-card-none')
+    await pg.wait_for_timeout(300); await pg.evaluate(CLEAN)
+    await pg.click('#btn-tool-hint'); await pg.wait_for_timeout(150)
+    a = await pg.evaluate("[state.hintsUsed, document.getElementById('hint-fill-label').textContent, document.getElementById('game-hint-text').textContent]")
+    check('t11 위치를 보면 힌트 1번 씀', a[0] == 1 and '무료' in a[1] and '그래서' not in a[2], str(a))
+    await pg.screenshot(path=str(SHOTS / 't11_1_spot.png'))
+    await pg.click('#btn-game-hint-fill'); await pg.wait_for_timeout(150)
+    a = await pg.evaluate("[state.hintsUsed, state.save.coins, document.getElementById('game-hint-text').textContent, document.querySelectorAll('.v11-why').length]")
+    check('t11 이유 보기는 더 쓰지 않고 이유를 말함', a[0] == 1 and a[1] == 1000 and '그래서' in a[2] and a[3] > 0, str(a))
+    await pg.screenshot(path=str(SHOTS / 't11_2_why.png'))
+    await pg.evaluate('clearHintBanner()'); await pg.click('#btn-tool-hint')
+    check('t11 같은 칸을 다시 봐도 더 쓰지 않음', await pg.evaluate("[state.hintsUsed,state.hintOpen]") == [1, True])
+    n = await pg.evaluate("state.board.flat().filter(Boolean).length")
+    await pg.click('#btn-game-hint-fill'); await pg.wait_for_timeout(150)
+    a = await pg.evaluate("[state.hintsUsed, state.board.flat().filter(Boolean).length]")
+    check('t11 채우기는 더 쓰지 않음', a == [1, n + 1], str(a))
+    for _ in range(2):
+        await pg.click('#btn-tool-hint'); await pg.click('#btn-game-hint-fill'); await pg.click('#btn-game-hint-fill')
+    a = await pg.evaluate("[state.hintsUsed, state.save.coins]")
+    await pg.click('#btn-tool-hint'); await pg.wait_for_timeout(100)
+    check('t11 두 번째부터 50G, 3번 뒤에는 막힘', a == [3, 900] and await pg.evaluate("!state.activeHintCell"), str(a))
+    await ctx.close()
+
+
+async def t12_cards(b):
+    """v11: 모험 카드 고르기·조건·보상"""
+    ctx, pg = await new_page(b, 360, 700)
+    await pg.evaluate(CLEAN)
+    await pg.evaluate(TIPS_SEEN + ";state.save.highestCleared=62;state.selectedLevel=63;state.save.energy={n:3,t:Date.now()};showScreen('lobby');renderLobby()")
+    await pg.click('#btn-lobby-play'); await pg.wait_for_timeout(300)
+    check('t12 로비에서 시작하면 카드 3장', await pg.evaluate("document.querySelectorAll('#modal-card:not(.hidden) [data-card]').length") == 3)
+    await pg.screenshot(path=str(SHOTS / 't12_1_pick.png'))
+    await pg.click('#modal-card [data-card]'); await pg.wait_for_timeout(500)
+    check('t12 고르면 그 레벨이 시작됨', await pg.evaluate("[state.screen,state.selectedLevel,!!curCard()]") == ['game', 63, True])
+    await pg.screenshot(path=str(SHOTS / 't12_2_game.png'))
+    await pg.reload(); await pg.wait_for_timeout(1500); await pg.evaluate(CLEAN)
+    await pg.click('#btn-lobby-play'); await pg.wait_for_timeout(400)
+    check('t12 이어서 하면 카드가 유지되고 다시 묻지 않음', await pg.evaluate("[state.screen,!!curCard(),document.getElementById('modal-card').classList.contains('hidden')]") == ['game', True, True])
+    go = """(k)=>{_tipQueue.length=0;document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));state.save.items={};state.save.fails={};state.save.energy={n:3,t:Date.now()};
+        _cardPick={lv:63,card:k};startCampaignLevel(63,true);}"""
+    win = "(()=>{const x0=state.save.xp.L*1e5+state.save.xp.x;" + SOLVE + ";const t=document.getElementById('vic-extras').innerText;return {t,hg:(state.save.items||{}).hourglass||0,hearts:energyNow().n,stars:state.lastClear.stars}})()"
+    got = {}
+    for k in ['glass', 'silent', 'swift', 'veil', 'scout', 'guard', 'wise', 'flow', 'clean']:
+        base = await pg.evaluate("(()=>{const p=generateUniquePuzzle({...getLevelConfig(63),level:63},hashSeed('SHAPE_MATRIX_WORLDTOUR_LV_63'));return p.fixed.length})()")
+        await pg.evaluate(go, k)
+        got[k] = await pg.evaluate("[missMax(),hintMax(),attackLimit()>0,state.puzzle.rules.fog,state.puzzle.fixed.length]") + [base]
+        if k == 'guard':
+            wrong = "(()=>{const p=state.puzzle;for(let r=0;r<p.size;r++)for(let c=0;c<p.size;c++)if(!state.board[r][c]){state.cursor={r,c};inputShape(p.shapes.find(s=>s!==p.solution[r][c]));return state.mistakes}})()"
+            check('t12 수호 부적은 첫 실수만 막음', [await pg.evaluate(wrong), await pg.evaluate(wrong)] == [0, 1])
+        if k == 'flow':
+            await pg.evaluate("(()=>{const p=state.puzzle;let n=flowGoal(p);for(let r=0;r<p.size&&n;r++)for(let c=0;c<p.size&&n;c++)if(!state.board[r][c]){state.cursor={r,c};inputShape(p.solution[r][c]);n--}})()")
+        got[k + '_win'] = await pg.evaluate(win)
+        await pg.wait_for_timeout(1700)
+        if k == 'silent':
+            await pg.evaluate("_tipQueue.length=0;document.getElementById('modal-tip').classList.add('hidden')"); await pg.screenshot(path=str(SHOTS / 't12_3_win.png'))
+    check('t12 외줄 타기: 실수 1번', got['glass'][0] == 1)
+    check('t12 침묵의 길: 힌트 0번, 모래시계', got['silent'][1] == 0 and got['silent_win']['hg'] >= 1, str(got['silent_win']))
+    check('t12 모래바람: 제한 시간, 하트 1개', got['swift'][2] and got['swift_win']['hearts'] == 4, str(got['swift_win']))
+    check('t12 안개 길: 안개, 경험치', got['veil'][3] and '경험치 +' in got['veil_win']['t'])
+    check('t12 척후: 처음 유물 +2, 별 2개까지', got['scout'][4] == got['scout'][5] + 2 and got['scout_win']['stars'] <= 2, str(got['scout']))
+    check('t12 현자의 눈: 힌트 5번', got['wise'][1] == 5)
+    check('t12 연속 정답: 모래시계', got['flow_win']['hg'] >= 1, str(got['flow_win']))
+    check('t12 완벽한 발굴: 경험치', '모험 카드 · 완벽한 발굴' in got['clean_win']['t'] and '경험치 +' in got['clean_win']['t'])
+    await pg.evaluate(CLEAN)
+    # 외줄 타기로 실패 → 처음부터 다시: 카드가 그대로, 하트는 1개만 줄어듦
+    await pg.evaluate(go, 'glass')
+    await pg.evaluate("(()=>{const p=state.puzzle;for(let r=0;r<p.size;r++)for(let c=0;c<p.size;c++)if(!state.board[r][c]){state.cursor={r,c};inputShape(p.shapes.find(s=>s!==p.solution[r][c]));return}})()")
+    await pg.wait_for_timeout(200)
+    check('t12 외줄 타기 실수 1번에 실패', await pg.evaluate("!document.getElementById('modal-gameover').classList.contains('hidden')"))
+    await pg.click('#btn-go-retry'); await pg.wait_for_timeout(300)
+    check('t12 다시 하면 같은 카드, 하트 1개 줄어듦', await pg.evaluate("[curCard(),energyNow().n,state.mistakes]") == ['glass', 2, 0])
+    # 실패 → 로비 → 다시 시작: 놓던 판이 남지 않음
+    bad = "(()=>{const p=state.puzzle;for(let r=0;r<p.size;r++)for(let c=0;c<p.size;c++)if(!state.board[r][c]){state.cursor={r,c};inputShape(p.shapes.find(s=>s!==p.solution[r][c]));return}})()"
+    await pg.evaluate(bad); await pg.wait_for_timeout(200); await pg.click('#btn-go-home'); await pg.wait_for_timeout(200)
+    check('t12 실패하고 나가면 이어하기로 남지 않음', await pg.evaluate("!loadSession()"))
+    # 골드로 이어서 한 판은 나갔다 와도 카드 보상·별 3개 없음
+    await pg.evaluate(go, 'glass'); await pg.evaluate("state.save.coins=5000"); await pg.evaluate(bad); await pg.wait_for_timeout(200)
+    await pg.click('#btn-go-continue'); await pg.wait_for_timeout(200)
+    await pg.evaluate("showScreen('lobby');startCampaignLevel(63)")
+    r = await pg.evaluate(win); await pg.wait_for_timeout(1700)
+    check('t12 이어서 한 판은 나갔다 와도 보상 없음', '카드 보상이 없어요' in r['t'] and r['stars'] < 3, str(r))
+    await pg.evaluate(go, 'swift')
+    lim = await pg.evaluate("attackLimit()")
+    await pg.evaluate("state.attackBonus=60;state.timerSec=50;state.mistakes=1;state.hintsUsed=2;showScreen('lobby');startCampaignLevel(63)")
+    check('t12 늘린 시간이 나갔다 와도 유지', await pg.evaluate("attackLimit()") == lim + 60)
+    await pg.click('#btn-tool-reset'); await pg.wait_for_timeout(100)
+    a = await pg.evaluate("[state.timerSec>=50,state.mistakes,state.hintsUsed,attackLimit()]")
+    check('t12 카드 판은 초기화해도 시간·실수·힌트 유지', a == [True, 1, 2, lim + 60], str(a))
+    await pg.evaluate("clearSession();_tipQueue.length=0;state.puzzle=null;showScreen('lobby');delete state.save.clearedLevels[63];state.save.cardOff=true;state.selectedLevel=63;startCampaignLevel(63,true)")
+    check('t12 깬 판에서는 카드가 안 나옴', await pg.evaluate("(()=>{const a=cardLevel(63);state.save.clearedLevels[63]={stars:1,bestTime:9};const b=cardLevel(63);delete state.save.clearedLevels[63];return [a,b]})()") == [True, False])
+    check('t12 설정에서 끄면 묻지 않음', await pg.evaluate("[state.screen,curCard(),document.getElementById('modal-card').classList.contains('hidden')]") == ['game', None, True])
+    await ctx.close()
+
+
 TESTS_SYNC = {'t01': t01_build, 't02': t02_static, 't03': t03_tone}
-TESTS_PAGE = {'t04': t04_levels, 't05': t05_layout, 't06': t06_juice_gear, 't07': t07_tutorial, 't08': t08_save_compat, 't09': t09_sound}
+TESTS_PAGE = {'t04': t04_levels, 't05': t05_layout, 't06': t06_juice_gear, 't07': t07_tutorial, 't08': t08_save_compat, 't09': t09_sound,
+              't10': t10_logic, 't11': t11_hint, 't12': t12_cards}
 
 
 async def main():

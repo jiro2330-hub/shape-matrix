@@ -57,7 +57,7 @@
     var BOSS_TYPES = [
       { id: 'fog', name: '안개 수호자', desc: '칸들이 안개에 가려 있어요', cfg: c => { c.rules.fog = true; } },
       { id: 'blind', name: '눈가림 수호자', desc: '합계가 가려진 줄이 많아요', cfg: c => { c.rules.blindParity = true; c.blindCount = Math.max(c.blindCount || 1, 2); } },
-      { id: 'bare', name: '빈손 수호자', desc: '처음 주어지는 유물이 없어요', cfg: c => { c.initialGivens = 0; } },
+      { id: 'bare', name: '빈손 수호자', desc: '꼭 필요한 유물만 놓여 있어요', cfg: c => { c.initialGivens = 0; } },
       { id: 'ineq', name: '부등호 미로', desc: '부등호가 가득한 판', cfg: c => { c.rules.inequalities = true; c.ineqCount = c.size >= 5 ? 12 : 8; } },
       { id: 'cage', name: '구역 수호자', desc: '합계 구역이 많은 판', cfg: c => { c.rules.cages = true; c.cageCount = c.size >= 5 ? 7 : 5; } },
       { id: 'diag', name: '대각선 수호자', desc: '대각선 합계까지 맞춰야 해요', cfg: c => { c.rules.diagonals = true; } },

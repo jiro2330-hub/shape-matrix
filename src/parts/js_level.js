@@ -20,11 +20,24 @@
       const extra = {};   // 단서 개수·하트 수 등 세부 조절
 
       if (era <= 8) {
-        // ---- 챕터 1~8: 규칙을 하나씩 배우는 구간 (v2와 같음) ----
+        // ---- 챕터 1~8: 규칙을 하나씩 배우는 구간 ----
         if (era === 1) {
-          size = level <= 20 ? 3 : 4;
-          if (level >= 11 && (inEra % 2 === 1 || isBoss)) rules.noTouch = true;
-          if (size === 3 && level >= 15 && (inEra % 3 === 0 || isBoss)) rules.latin = true;
+          // v11: 1~50은 5~7판마다 새 규칙 하나. 처음 나오는 판에는 그 규칙만 나옴
+          size = level <= 17 ? 3 : 4;
+          const intro = [[7, 'inequalities'], [14, 'noTouch'], [21, 'cages'], [27, 'diagonals'], [34, 'links'], [41, 'newRelic'], [46, 'blindParity']];
+          const known = intro.filter(x => level >= x[0]);
+          if (level >= 41) shapes = ['C', 'T', 'S', 'P'];
+          if (known.length) {
+            const [from, newest] = known[known.length - 1], off = level - from;
+            const older = known.slice(0, -1).map(x => x[1]).filter(k => k !== 'newRelic');
+            const pick = i => { if (older.length) rules[older[(level + i) % older.length]] = true; };
+            if (newest === 'newRelic') { pick(0); if (off > 0) pick(1); }
+            else {
+              if (off % 3 !== 2 || !older.length) rules[newest] = true;
+              if (off > 0) pick(0);
+              if (off % 3 === 2) pick(1);
+            }
+          }
           initialGivens = size === 3 ? (isBoss ? 1 : 2) : (isBoss ? 3 : 4);
         } else if (era === 2) {
           shapes = ['C', 'T', 'S', 'P']; rules.inequalities = true;

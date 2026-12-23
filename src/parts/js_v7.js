@@ -92,7 +92,7 @@
     function setGameoverText(kind) {
       const t = document.getElementById('gameover-title'), d = document.getElementById('gameover-desc');
       if (!t) return;
-      if (kind === 'time') { t.textContent = '시간이 다 됐어요'; d.textContent = '타임 어택 판은 제한 시간 안에 풀어야 해요. 골드로 이어서 하면 60초가 늘어나요.'; }
+      if (kind === 'time') { t.textContent = '시간이 다 됐어요'; d.textContent = '제한 시간 안에 풀어야 하는 판이에요. 골드로 이어서 하면 60초가 늘어나요.'; }
       else { t.textContent = `실수를 ${missMax()}번 했어요`; d.textContent = '골드로 이어서 하면 실수 횟수가 0으로 돌아가요.'; }
       const price = continuePrice(), btn = document.getElementById('btn-go-continue');
       btn.textContent = state.save.coins >= price ? `이어서 하기 · ${price.toLocaleString()}G` : `골드 부족 · ${price.toLocaleString()}G 필요`;

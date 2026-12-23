@@ -205,7 +205,7 @@ rep("""      // 메인 로비 시작
 
 js += '\n' + part('js_v6.js')
 import json as _json
-js += '\n    var STORIES = ' + _json.dumps(_json.load(open(P / 'stories.json', encoding='utf-8')), ensure_ascii=False) + ';\n' + part('js_v7.js') + '\n' + part('js_v8.js') + '\n' + part('js_v9.js') + '\n' + part('js_v10.js')
+js += '\n    var STORIES = ' + _json.dumps(_json.load(open(P / 'stories.json', encoding='utf-8')), ensure_ascii=False) + ';\n' + part('js_v7.js') + '\n' + part('js_v8.js') + '\n' + part('js_v9.js') + '\n' + part('js_v10.js') + '\n' + part('js_v11.js')
 # v6: 장소 완주 퀴즈 → 여정, 도전장 모드 다음 버튼
 rep("""      const afterJourney = fn => {
         const j = state.pendingJourney;
