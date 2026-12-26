@@ -331,11 +331,11 @@
       if (!c) return;
       const o = { l: c.level, t: c.time, s: c.stars, n: myName(), ...(V16 ? { p: 16 } : {}) };
       const url = challengeLink(o);
-      const text = `셰이프 매트릭스 도전장! 레벨 ${o.l}을 ${'★'.repeat(o.s)} ${formatTime(o.t)}에 풀었어요. 같은 퍼즐로 이길 수 있나요?`;
+      const text = `머릿돌 도전장! 레벨 ${o.l}을 ${'★'.repeat(o.s)} ${formatTime(o.t)}에 풀었어요. 같은 퍼즐로 이길 수 있나요?`;
       state.save.sharedCount = (state.save.sharedCount || 0) + 1;
       persistSave();
       if (navigator.share) {
-        try { await navigator.share({ title: '셰이프 매트릭스 도전장', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+        try { await navigator.share({ title: '머릿돌 도전장', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
       }
       let copied = false;
       try { await navigator.clipboard.writeText(`${text}\n${url}`); copied = true; } catch (e) { copied = false; }

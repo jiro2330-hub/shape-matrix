@@ -1,11 +1,11 @@
-// 셰이프 매트릭스 서비스 워커 — 한 번 연 뒤에는 인터넷 없이도 실행
-const CORE = 'sm-core-v16-1';      // 게임을 고쳐 올릴 때 이 이름의 숫자를 올리면 새 버전으로 바뀜
+// 머릿돌 서비스 워커 — 한 번 연 뒤에는 인터넷 없이도 실행
+const CORE = 'sm-core-v16-2';      // 게임을 고쳐 올릴 때 이 이름의 숫자를 올리면 새 버전으로 바뀜
 const IMG = 'sm-img-v3';          // 장소 그림은 따로 보관 (그림을 바꾸면 이 숫자도 올리기)
 const CORE_FILES = [
   './', './index.html', './manifest.webmanifest',
   './assets/geo/geolib.js', './assets/geo/world.js',
   './assets/fonts/Pretendard-subset.woff2', './assets/guide/guide_1.webp',
-  './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png'
+  './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/icons/icon-maskable-512.png'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CORE).then(c => c.addAll(CORE_FILES)).then(() => self.skipWaiting()));

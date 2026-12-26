@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""셰이프 매트릭스 빌드
+"""머릿돌 빌드
 
   python tools/build.py                 index.html 만들기 (GitHub Pages·앱용)
   python tools/build.py --font          글꼴 서브셋(assets/fonts/Pretendard-subset.woff2)도 다시 만들기
   python tools/build.py --bump          sw.js 의 CORE 캐시 숫자 +1
-  python tools/build.py --release 11    상위 폴더에 셰이프매트릭스_v11.html 도 남기기 (시험판 보관용)
+  python tools/build.py --release 11    상위 폴더에 머릿돌_v11.html 도 남기기 (시험판 보관용)
 
 순서: src/build_core.py → _build/pre.html → Tailwind(3.4.17) → _build/game.html
       → index.html(검색 차단 meta + 서비스 워커 등록 추가)
@@ -121,7 +121,7 @@ def main():
     print('· index.html', len(index.encode('utf-8')), 'bytes, md5', hashlib.md5(index.encode('utf-8')).hexdigest()[:12])
 
     if a.release:
-        dst = ROOT.parent / f'셰이프매트릭스_v{a.release}.html'
+        dst = ROOT.parent / f'머릿돌_v{a.release}.html'
         dst.write_text(game, encoding='utf-8')
         print('· 시험판 보관', dst)
     if a.bump:

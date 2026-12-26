@@ -1,4 +1,4 @@
-# 셰이프 매트릭스 1단계 빌드: src/base.html + src/parts/* + src/stories.json → _build/pre.html
+# 머릿돌 1단계 빌드: src/base.html + src/parts/* + src/stories.json → _build/pre.html
 # 직접 실행하지 말고 tools/build.py 를 쓰세요.
 import re, sys, pathlib
 P = pathlib.Path(__file__).resolve().parent          # src/

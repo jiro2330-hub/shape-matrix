@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""셰이프 매트릭스 자동 검사
+"""머릿돌 자동 검사
 
   python tools/tests/run_all.py            전체 (빌드 포함, 약 4~6분)
   python tools/tests/run_all.py quick      빠른 검사 (약 1~2분)
