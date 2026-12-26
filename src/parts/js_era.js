@@ -1,7 +1,9 @@
     /* ---------- v6: 장소별 레벨 수 (앞쪽은 짧게, 뒤로 갈수록 길게 · 합계 MAX_LEVEL) ---------- */
-    var _eraTable = null;
-    function eraTable() {
-      if (_eraTable) return _eraTable;
+    var _oldEraTable = null;
+    function eraTable() { return V16 ? PLAN : oldEraTable(); }
+    // v15까지의 10,000판 구성 (예전 기록을 옮길 때와 검사에서만 씀)
+    function oldEraTable() {
+      if (_oldEraTable) return _oldEraTable;
       const head = [5, 5, 8, 8, 10, 10, 12, 12, 15, 15];
       const total = 10000, n = CHAPTERS.length - head.length;
       const rest = total - head.reduce((x, y) => x + y, 0);
@@ -12,15 +14,15 @@
       const start = [0];
       let acc = 1;
       len.forEach(l => { start.push(acc); acc += l; });
-      _eraTable = { len: [0, ...len], start };
-      return _eraTable;
+      _oldEraTable = { len: [0, ...len], start };
+      return _oldEraTable;
     }
     function eraLen(e) { return eraTable().len[Math.max(1, Math.min(CHAPTERS.length, e))]; }
     function eraStart(e) { return eraTable().start[Math.max(1, Math.min(CHAPTERS.length, e))]; }
     function eraOfLevel(level) {
       const st = eraTable().start;
       let lo = 1, hi = CHAPTERS.length;
-      const lv = Math.max(1, Math.min(10000, level));
+      const lv = Math.max(1, Math.min(MAX_LEVEL, level));
       while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (st[mid] <= lv) lo = mid; else hi = mid - 1; }
       return lo;
     }

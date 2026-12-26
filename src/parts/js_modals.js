@@ -21,16 +21,16 @@
       state.pendingQuiz = null;
       document.getElementById('btn-vic-share').classList.toggle('hidden', !(state.mode === 'campaign' || state.mode === 'challenge'));
       document.getElementById('btn-vic-home').classList.toggle('hidden', state.mode === 'challenge');
-      document.getElementById('btn-vic-share').innerHTML = `${ico('send', 'w-4 h-4')}${state.mode === 'challenge' ? '답장 보내기' : '도전장 보내기'}`;
+      document.getElementById('btn-vic-share').innerHTML = `${ico('send', 'w-5 h-5')}${state.mode === 'challenge' ? '답장 보내기' : '도전장 보내기'}`;
 
       if (state.mode === 'campaign') {
         const lv = state.selectedLevel;
         const prev = state.save.clearedLevels[lv];
         const prevStars = prev ? prev.stars : 0;
         const firstClear = !prev;
-        newRecord = !!prev && state.timerSec < prev.bestTime;
+        newRecord = !!prev && !!prev.bestTime && state.timerSec < prev.bestTime;
         if (stars > prevStars) state.save.stars += (stars - prevStars);
-        state.save.clearedLevels[lv] = { stars: Math.max(prevStars, stars), bestTime: prev ? Math.min(prev.bestTime, state.timerSec) : state.timerSec };
+        state.save.clearedLevels[lv] = { stars: Math.max(prevStars, stars), bestTime: prev && prev.bestTime ? Math.min(prev.bestTime, state.timerSec) : state.timerSec };
         if (lv > state.save.highestCleared) state.save.highestCleared = lv;
         state.selectedLevel = Math.min(MAX_LEVEL, lv + 1);
         state.lastClear = { level: lv, time: state.timerSec, stars };
@@ -69,7 +69,7 @@
           chapterDoneNow = true;
           stamp.classList.remove('hidden');
           if (!(era.era in (state.save.quiz || {}))) state.pendingQuiz = era.era;
-          extras.push(['cards', '도감 카드 획득', `${era.baseName} 카드가 도감에 들어갔어요${state.pendingQuiz ? ' · 이어서 탐험 퀴즈' : ''}`]);
+          extras.push(['cards', '카드 획득', `${era.baseName} 카드가 박물관에 들어갔어요${state.pendingQuiz ? ' · 이어서 탐험 퀴즈' : ''}`]);
         }
 
         const nextEra = getEraMeta(state.selectedLevel);
@@ -77,9 +77,9 @@
         document.getElementById('vic-badge').textContent = `레벨 ${lv} 클리어`;
         document.getElementById('vic-title').textContent = chapterDoneNow
           ? `${era.baseName} 완전 복원`
-          : lv % 10 === 0 ? '수호자 보스 격파' : firstClear ? '조각을 되살렸어요' : '다시 한 번 해냈어요';
+          : (V16 ? !!bossOf(lv) : lv % 10 === 0) ? (V16 ? '보스 판을 이겼어요' : '수호자 보스 격파') : firstClear ? '조각을 되살렸어요' : '다시 한 번 해냈어요';
         document.getElementById('vic-desc').textContent = chapterDoneNow
-          ? `장소 완주 보너스 +${CHAPTER_BONUS}G · 탐험 지도에 기록했어요`
+          ? `장소 완주 보너스 +${CHAPTER_BONUS}G · 지도에 기록했어요`
           : (newRecord ? '최단 기록 갱신 · ' : '') + `${era.baseName} ${restored}/${era.len}판 복원`;
         document.getElementById('btn-vic-next').textContent = nextEra.era !== era.era
           ? (state.pendingQuiz ? '탐험 퀴즈 풀기' : '다음 목적지로 떠나기')
@@ -96,7 +96,7 @@
           ? `${rv.n}: ${'★'.repeat(rv.s)} ${formatTime(rv.t)}  vs  나: ${'★'.repeat(stars)} ${formatTime(state.timerSec)}`
           : '';
         if (win) extras.push(['send', '도전 승리 보너스', '+200G · 답장으로 내 기록을 보내 보세요']);
-        document.getElementById('btn-vic-next').textContent = '로비로';
+        document.getElementById('btn-vic-next').textContent = '홈으로';
       } else {
         document.getElementById('vic-badge').textContent = '자유 퍼즐 클리어';
         document.getElementById('vic-title').textContent = '퍼즐 해결';
@@ -108,17 +108,14 @@
       persistSave();
 
       document.getElementById('vic-goal').innerHTML = goal
-        ? `★3 조건 · ${goal.label} ${goalMet ? '<span class="text-[#3c9a4e]">달성</span>' : '<span class="text-[#e0573f]">놓침</span>'}${state.hintsUsed > 1 ? ' · 힌트 2번 이상은 ★1' : ''}`
+        ? `★3 조건 · ${goal.label} ${goalMet ? '<span class="text-[#1f6a3a]">달성</span>' : '<span class="text-[#b23c27]">놓침</span>'}${state.hintsUsed > 1 ? ' · 힌트 2번 이상은 ★1' : ''}`
         : '';
       const ex = document.getElementById('vic-extras');
       ex.classList.toggle('hidden', !extras.length);
       ex.innerHTML = extras.map(([ic, t, d]) => `
-        <div class="card px-3 py-2 flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-[10px] bg-[#fff4d6] text-[#c27a12] flex items-center justify-center shrink-0">${ico(ic, 'w-4.5 h-4.5')}</span>
-          <div class="min-w-0"><div class="text-[0.75rem] font-extrabold text-[var(--ink)]">${t}</div><div class="text-[0.6875rem] font-semibold text-[var(--ink-2)] leading-snug">${d}</div></div>
-        </div>`).join('');
+        <div class="vic-ex">${ico(ic, 'w-5 h-5')}<p><b>${t}</b> <span>${d}</span></p></div>`).join('');
       document.getElementById('vic-stars').innerHTML = [1, 2, 3].map(i =>
-        `<span class="${i <= stars ? 'text-[#b48a3c]' : 'text-[#dccaa3]'}">${ico('star', i === 2 ? 'w-10 h-10' : 'w-8 h-8', true)}</span>`).join('');
+        `<span class="${i <= stars ? 'on' : ''}">${ico('star', 'w-9 h-9', true)}</span>`).join('');
       document.getElementById('vic-coin-reward').textContent = `+${coinReward}`;
       document.getElementById('vic-time').textContent = formatTime(state.timerSec);
       document.getElementById('vic-stats').textContent = `${state.mistakes} / ${state.hintsUsed}`;
@@ -163,10 +160,10 @@
         if (vis === 'hidden') {
           return `
           <div class="atlas-card opacity-70">
-            <div class="aspect-[16/9] flex items-center justify-center bg-[#e6f0da] text-[#7f907c] font-display text-[1.75rem]">?</div>
+            <div class="aspect-[16/9] flex items-center justify-center bg-[var(--card)] text-[var(--muted)] font-display text-[1.75rem]">?</div>
             <div class="px-2.5 pt-2 pb-2.5">
-              <div class="text-[0.625rem] font-bold text-[#94805f] tabular-nums">${pad2(meta.chapter)}</div>
-              <div class="font-display text-[0.875rem] leading-tight text-[#94805f] mt-0.5">아직 모르는 곳</div>
+              <div class="text-[0.75rem] font-bold text-[var(--muted)] tabular-nums">${pad2(meta.chapter)}</div>
+              <div class="font-display text-[0.875rem] leading-tight text-[var(--muted)] mt-0.5">아직 모르는 곳</div>
             </div>
           </div>`;
         }
@@ -175,22 +172,22 @@
           <button onclick="showAtlasDetail(${eraNum})" class="atlas-card ${eraNum === cur.era ? 'current' : ''}">
             <div class="relative">
               ${meta.full ? `<img src="${meta.full}" alt="" loading="lazy" draggable="false" class="atlas-img ${imgCls}" />` : `<div class="atlas-img noart-box">그림 준비 중</div>`}
-              ${prog >= meta.len ? '<span class="stamp right-2 top-2 !text-[0.625rem]">복원</span>' : ''}
-              ${!unlocked ? `<span class="absolute inset-0 flex items-center justify-center text-[#4a3a2a]">${ico('lock', 'w-6 h-6')}</span>` : ''}
+              ${prog >= meta.len ? '<span class="stamp right-2 top-2 !text-[0.75rem]">복원</span>' : ''}
+              ${!unlocked ? `<span class="absolute inset-0 flex items-center justify-center text-[var(--ink)]">${ico('lock', 'w-6 h-6')}</span>` : ''}
               ${eraNum === cur.era ? `<span class="absolute left-2 top-2 chip !bg-[#2a2017] !text-[#f9f3e4] !border-[#2a2017]">${ico('pin', 'w-3 h-3')}&nbsp;현재</span>` : ''}
             </div>
             <div class="px-2.5 pt-2 pb-2.5">
-              <div class="text-[0.625rem] font-bold text-[#94805f] tabular-nums truncate">${pad2(meta.chapter)} · ${unlocked ? (cty ? cty.name : meta.place) : '다음 목적지'}</div>
+              <div class="text-[0.75rem] font-bold text-[var(--muted)] tabular-nums truncate">${pad2(meta.chapter)} · ${unlocked ? (cty ? cty.name : meta.place) : '다음 목적지'}</div>
               <div class="font-display text-[0.875rem] leading-tight truncate mt-0.5">${unlocked ? meta.baseName : `${cty ? cty.cont : ''} 어딘가`}</div>
               <div class="progress mt-1.5"><div style="width:${prog / meta.len * 100}%"></div></div>
-              <div class="text-[0.625rem] font-semibold text-[#7a5c3e] mt-1 tabular-nums">복원 ${prog}/${meta.len}</div>
+              <div class="text-[0.75rem] font-semibold text-[var(--muted)] mt-1 tabular-nums">복원 ${prog}/${meta.len}</div>
             </div>
           </button>`;
       }).join('');
-      const note = `<p class="col-span-2 text-center text-[0.6875rem] text-[#94805f] font-semibold py-1">${CHAPTER_COUNT}번째 챕터의 마지막, 레벨 ${MAX_LEVEL}이 최종 시련이에요</p>`;
+      const note = `<p class="col-span-2 text-center text-[0.8125rem] text-[var(--muted)] font-semibold py-1">${CHAPTER_COUNT}번째 장소의 마지막, 레벨 ${MAX_LEVEL}이 최종 시련이에요</p>`;
       document.getElementById('worldmap-list').innerHTML = cards + note;
       document.getElementById('worldmap-summary').textContent =
-        `현재 Lv.${state.selectedLevel}${cur.lap > 1 ? ` · ${cur.lap}회차` : ''} · 완전 복원 ${fullCnt}/${CHAPTER_COUNT}`;
+        `지금 레벨 ${state.selectedLevel}${cur.lap > 1 ? ` · ${cur.lap}회차` : ''} · 완전 복원 ${fullCnt}/${CHAPTER_COUNT}`;
       document.getElementById('chk-sandbox').checked = state.sandboxMode;
       document.getElementById('sandbox-row').classList.toggle('hidden', LAUNCH_MODE);
     }
@@ -219,16 +216,16 @@
           ${prog >= meta.len ? '<div class="stamp right-3 top-3">완전 복원</div>' : ''}
         </div>
         <div class="px-1">
-          <div class="eyebrow">Chapter ${pad2(meta.chapter)}${meta.lap > 1 ? ` · ${meta.lap}회차` : ''} · Lv.${meta.start}–${meta.end}</div>
+          <div class="eyebrow">${meta.chapter}번째 장소${meta.lap > 1 ? ` · ${meta.lap}회차` : ''} · 레벨 ${meta.start}~${meta.end}</div>
           <h3 class="font-display text-[1.5rem] leading-tight mt-1">${unlocked ? meta.baseName : '다음 목적지'}</h3>
-          <div class="flex items-center gap-1.5 text-[0.75rem] font-semibold text-[#7a5c3e] mt-1">${ico('pin', 'w-3.5 h-3.5')}<span>${unlocked ? `${meta.date} · ${meta.place}` : `${cty ? cty.cont : ''} 어딘가 · 앞 챕터를 마치면 공개`}</span></div>
-          <p class="font-serif-kr text-[0.875rem] leading-relaxed text-[#4a3a2a] mt-3">${unlocked ? placeStory(meta) : '지금 장소의 마지막 레벨을 풀면 이곳의 이름과 기록이 열려요.'}</p>
+          <div class="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-[var(--muted)] mt-1">${ico('pin', 'w-3.5 h-3.5')}<span>${unlocked ? `${meta.date} · ${meta.place}` : `${cty ? cty.cont : ''} 어딘가 · 앞 챕터를 마치면 공개`}</span></div>
+          <p class="font-serif-kr text-[0.875rem] leading-relaxed text-[var(--ink)] mt-3">${unlocked ? placeStory(meta) : '지금 장소의 마지막 레벨을 풀면 이곳의 이름과 기록이 열려요.'}</p>
           ${unlocked ? '' : clueListHtml(eraNum)}
           ${unlocked ? cardBadgeHtml(eraNum) : ''}
           ${unlocked && meta.full ? `<button onclick="closeModal('modal-worldmap'); openJigsaw(${eraNum})" class="btn btn-line w-full mt-3 py-2.5 rounded-2xl text-[0.8125rem]">${ico('cards', 'w-4 h-4')} 그림 맞추기</button>` : ''}
         </div>
-        <div class="card p-3 text-[0.75rem]">
-          <div class="font-bold text-[#7a5c3e] mb-1.5">이 챕터의 퍼즐</div>
+        <div class="card p-3 text-[0.8125rem]">
+          <div class="font-bold text-[var(--muted)] mb-1.5">이 장소의 퍼즐</div>
           <div class="flex flex-wrap gap-1">
             ${sum.sizes.map(s => `<span class="chip">${s}×${s}</span>`).join('')}
             ${sum.rules.map(r => `<span class="chip">${r}</span>`).join('')}
@@ -237,7 +234,7 @@
         </div>
         ${unlocked && eraNum > 1 ? `<button onclick="closeModal('modal-worldmap'); playJourney(${eraNum - 1}, ${eraNum}, null, '닫기')" class="btn btn-line w-full py-3 rounded-2xl text-[0.875rem]">${ico('map', 'w-4 h-4')} 이전 장소에서 오는 여정 보기</button>` : ''}
         <button onclick="selectLevelFromMap(${resumeLv})" ${unlocked ? '' : 'disabled'} class="btn btn-ink w-full py-3.5 rounded-2xl text-[0.9375rem]">
-          ${unlocked ? (prog >= meta.len ? `처음부터 다시 보기 · Lv.${resumeLv}` : prog > 0 ? `이어서 복원 · Lv.${resumeLv}` : `탐험 시작 · Lv.${resumeLv}`) : '아직 잠겨 있어요'}
+          ${unlocked ? (prog >= meta.len ? `처음부터 다시 보기 · 레벨 ${resumeLv}` : prog > 0 ? `이어서 복원 · 레벨 ${resumeLv}` : `탐험 시작 · 레벨 ${resumeLv}`) : '아직 잠겨 있어요'}
         </button>`;
       document.getElementById('atlas-list-view').classList.add('hidden');
       view.classList.remove('hidden');
@@ -247,14 +244,14 @@
 
     function selectLevelFromMap(lv) {
       if (!state.sandboxMode && lv > state.save.highestCleared + 1) {
-        Sound.error(); showToast('체험 모드를 켜면 모든 챕터로 바로 이동할 수 있어요.', 'warn'); return;
+        Sound.error(); showToast('체험 모드를 켜면 모든 장소로 바로 이동할 수 있어요.', 'warn'); return;
       }
       state.selectedLevel = lv;
       persistSave();
       closeModal('modal-worldmap');
       Sound.eraChange();
       if (state.screen === 'game') startCampaignLevel(lv);
-      else renderLobby(true);
+      else { renderLobby(true); renderTab(); }
     }
 
     function openCustomModal() {
@@ -281,21 +278,22 @@
       Sound.click();
       document.getElementById('guide-shape-list').innerHTML = ALL_SHAPE_IDS.map(id => {
         const sh = SHAPES[id];
-        return `<div class="py-2 rounded-xl bg-[#fbf6ea] border border-[rgba(74,58,42,0.2)] flex flex-col items-center">
+        return `<div class="py-2 rounded-xl bg-[var(--card)] border border-[rgba(74,58,42,0.2)] flex flex-col items-center">
           ${renderRelicSVG(id, 'w-8 h-8 mb-1', false)}
-          <span class="text-[0.625rem] font-bold text-[#4a3a2a]">${sh.shortName}</span>
-          <span class="font-display text-[1rem] leading-none text-[#2a2017] mt-0.5">${sh.vertices}</span>
+          <span class="text-[0.75rem] font-bold text-[var(--ink)]">${sh.shortName}</span>
+          <span class="font-display text-[1rem] leading-none text-[var(--ink)] mt-0.5">${sh.vertices}</span>
         </div>`;
       }).join('');
-      document.getElementById('guide-chapter-list').innerHTML =
-        CHAPTER_INTRO.map((txt, i) => `<p><b class="text-[#2a2017]">Lv.${i * 50 + 1}–${(i + 1) * 50}</b> · ${txt}</p>`).join('') +
-        `<p><b class="text-[#2a2017]">Lv.401~</b> · 앞의 규칙들이 섞여 나오고, 갈수록 단서는 줄고 격자는 6×6까지 커져요</p>` +
-        `<p><b class="text-[#2a2017]">별 3개</b> · 힌트 1번 이하로 풀면 ★2, 판마다 붙는 도전 조건(힌트 없이·실수 0번·제한 시간)까지 지키면 ★3</p>` +
-        `<p><b class="text-[#2a2017]">실수·힌트</b> · 틀린 유물을 놓으면 실수 1번, 3번이면 실패예요. 힌트는 한 판에 3번까지</p>` +
-        `<p><b class="text-[#2a2017]">하트</b> · 최대 5개. 실패하면 1개가 줄고 10분마다 1개씩 다시 차요. 하트가 없으면 상점에서 사거나 기다려요</p>` +
-        `<p><b class="text-[#2a2017]">이어서 하기</b> · 실패해도 골드로 이어서 할 수 있어요(800G → 1,600G → 3,200G…). 이어서 한 판은 ★3을 받을 수 없어요</p>` +
-        `<p><b class="text-[#2a2017]">특수판</b> · 5판마다 골드 러시(코인 3배)·타임 어택·안개 판 중 하나. 타임 어택은 초반에 많고 아주 어려운 후반에는 나오지 않아요</p>` +
-        `<p><b class="text-[#2a2017]">후반</b> · 서바이벌 하트가 3개 → 2개 → 1개로 줄어요. 레벨 ${MAX_LEVEL}은 모든 규칙이 한꺼번에 나오는 최종 시련</p>`;
+      const row = (h, d) => `<p><b class="text-[var(--ink)]">${h}</b> · ${d}</p>`;
+      document.getElementById('guide-chapter-list').innerHTML = PLAN.KINDS.map((k, i) => row(`${i + 1}. ${pzInfo(k).n}`, pzInfo(k).d)).join('') + [
+        ['장소', '장소마다 주인공 퍼즐이 하나 있어요. 4번째와 8번째 판에는 앞에서 만난 퍼즐이 다시 나오고, 마지막은 보스 판이에요'],
+        ['별 3개', '힌트 1번 이하로 풀면 ★2, 판마다 붙는 도전 조건까지 지키면 ★3'],
+        ['기회와 힌트', '틀리면 기회가 1번 줄고, 3번이면 실패예요. 힌트는 한 판에 3번까지. 한 번 누르면 이유를, 한 번 더 누르면 대신 놓아 줘요'],
+        ['하트', '최대 5개. 실패하면 1개가 줄고 10분마다 1개씩 다시 차요. 하트가 없으면 상점에서 사거나 기다려요'],
+        ['이어서 하기', '실패해도 골드로 이어서 할 수 있어요(800G → 1,600G → 3,200G…). 이어서 한 판은 ★3을 받을 수 없어요'],
+        ['막혔을 때', '퍼즐 화면의 방법 버튼에서 다른 퍼즐로 바꿔 풀 수 있어요. 바꾼 판은 ★2까지예요'],
+        ['특수판', '장소마다 6번째 판은 골드 러시(골드 3배)나 타임 어택이에요']
+      ].map(x => row(...x)).join('');
       openModal('modal-guide');
     }
 
@@ -305,11 +303,11 @@
       const restored = (state.save.restoredChapters || []).length;
       const stat = (label, val) => `
         <div class="card px-1 py-2.5">
-          <div class="text-[0.625rem] font-bold text-[#94805f]">${label}</div>
-          <div class="font-display text-[1.0625rem] text-[#2a2017] tabular-nums mt-0.5">${val}</div>
+          <div class="text-[0.75rem] font-bold text-[var(--muted)]">${label}</div>
+          <div class="font-display text-[1.0625rem] text-[var(--ink)] tabular-nums mt-0.5">${val}</div>
         </div>`;
       document.getElementById('records-stats-grid').innerHTML =
-        stat('최고 레벨', `Lv.${Math.max(1, state.save.highestCleared)}`) +
+        stat('최고 레벨', `${Math.max(1, state.save.highestCleared)}`) +
         stat('복원 조각', `${clearedCnt}`) +
         stat('완전 복원', `${restored}곳`) +
         stat('모은 별', `${state.save.stars.toLocaleString()}`);
@@ -321,18 +319,18 @@
         return `
           <div class="card p-3 flex items-center justify-between gap-3 ${ready ? '!border-[#b48a3c]' : ''} ${claimed ? 'opacity-60' : ''}">
             <div class="min-w-0 flex-1">
-              <div class="font-display text-[0.875rem] text-[#2a2017]">${m.title}</div>
-              <div class="text-[0.6875rem] font-semibold text-[#94805f]">${m.desc}</div>
+              <div class="font-display text-[0.875rem] text-[var(--ink)]">${m.title}</div>
+              <div class="text-[0.8125rem] font-semibold text-[var(--muted)]">${m.desc}</div>
               <div class="flex items-center gap-2 mt-1.5">
                 <div class="progress flex-1"><div style="width:${pct}%"></div></div>
-                <span class="text-[0.625rem] font-bold text-[#7a5c3e] tabular-nums">${Math.min(m.prog, m.goal)}/${m.goal}</span>
+                <span class="text-[0.75rem] font-bold text-[var(--muted)] tabular-nums">${Math.min(m.prog, m.goal)}/${m.goal}</span>
               </div>
             </div>
             ${claimed
               ? `<span class="chip shrink-0">${ico('check', 'w-3.5 h-3.5')}&nbsp;완료</span>`
               : ready
-                ? `<button onclick="claimMission('${m.id}', ${m.reward})" class="btn btn-gold px-3 py-1.5 rounded-[10px] text-[0.75rem] shrink-0">+${m.reward}G</button>`
-                : `<span class="text-[0.6875rem] font-bold text-[#94805f] shrink-0 tabular-nums">${m.reward}G</span>`}
+                ? `<button onclick="claimMission('${m.id}', ${m.reward})" class="btn btn-gold px-3 py-1.5 rounded-[10px] text-[0.8125rem] shrink-0">+${m.reward}G</button>`
+                : `<span class="text-[0.8125rem] font-bold text-[var(--muted)] shrink-0 tabular-nums">${m.reward}G</span>`}
           </div>`;
       }).join('');
       openModal('modal-records');
@@ -373,19 +371,19 @@
         const me = r.id === pr.active, m = medal(i);
         return `
           <div class="card p-3 flex items-center gap-3 ${me ? '!border-[#3c9a4e] ring-2 ring-[#3c9a4e]/40' : ''}">
-            <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center font-display text-[1rem] ${m ? 'text-white' : 'text-[#3a4a3f] bg-[#e6f0da]'}" ${m ? `style="background:${m}"` : ''}>${i + 1}</div>
+            <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center font-display text-[1rem] ${m ? 'text-white' : 'text-[var(--ink)] bg-[var(--card)]'}" ${m ? `style="background:${m}"` : ''}>${i + 1}</div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
                 <span class="font-display text-[0.9375rem] truncate">${escapeHtml(r.name)}</span>
                 ${me ? '<span class="chip !py-0">나</span>' : ''}
               </div>
-              <div class="text-[0.6875rem] font-semibold text-[#7f907c] tabular-nums">별 ${r.stars.toLocaleString()} · 완전 복원 ${r.restored}곳</div>
+              <div class="text-[0.8125rem] font-semibold text-[var(--muted)] tabular-nums">별 ${r.stars.toLocaleString()} · 완전 복원 ${r.restored}곳</div>
             </div>
             <div class="text-right shrink-0">
-              <div class="text-[0.625rem] font-bold text-[#7f907c]">최고 레벨</div>
+              <div class="text-[0.75rem] font-bold text-[var(--muted)]">최고 레벨</div>
               <div class="font-display text-[1.125rem] tabular-nums">${r.best.toLocaleString()}</div>
             </div>
-            ${me ? '' : `<button onclick="switchProfile('${r.id}')" class="btn btn-line px-2.5 py-1.5 rounded-[10px] text-[0.6875rem] shrink-0">전환</button>`}
+            ${me ? '' : `<button onclick="switchProfile('${r.id}')" class="btn btn-line px-2.5 py-1.5 rounded-[10px] text-[0.8125rem] shrink-0">전환</button>`}
           </div>`;
       }).join('');
       openModal('modal-ranking');

@@ -16,8 +16,8 @@
     }
     function extraCard(ic, t, d) {
       return `<div class="card px-3 py-2 flex items-center gap-2.5">
-        <span class="w-8 h-8 rounded-[10px] bg-[#fff4d6] text-[#c27a12] flex items-center justify-center shrink-0">${ico(ic, 'w-4.5 h-4.5')}</span>
-        <div class="min-w-0"><div class="text-[0.75rem] font-extrabold text-[var(--ink)]">${t}</div><div class="text-[0.6875rem] font-semibold text-[var(--ink-2)] leading-snug">${d}</div></div>
+        <span class="w-8 h-8 rounded-[10px] bg-[#fff4d6] text-[#8a5300] flex items-center justify-center shrink-0">${ico(ic, 'w-4.5 h-4.5')}</span>
+        <div class="min-w-0"><div class="text-[0.8125rem] font-extrabold text-[var(--ink)]">${t}</div><div class="text-[0.8125rem] font-semibold text-[var(--ink-2)] leading-snug">${d}</div></div>
       </div>`;
     }
 
@@ -205,8 +205,8 @@
       const stamps = ATT_REWARD.map(([g, item], i) => {
         const on = i < a.streak;
         return `<div class="flex flex-col items-center gap-1">
-          <div class="w-10 h-10 rounded-full flex items-center justify-center font-display text-[0.875rem] ${on ? 'bg-[#e0573f] text-white' : 'bg-[#e6f0da] text-[var(--muted)] border border-dashed border-[var(--line-2)]'}">${on ? ico('check', 'w-5 h-5') : i + 1}</div>
-          <div class="text-[0.5625rem] font-bold text-[var(--muted)] tabular-nums text-center leading-tight">${g}G${item ? '<br>+' + ({ hourglass: '모래시계', shield: '보호권', heartFull: '하트' })[item] : ''}</div>
+          <div class="w-10 h-10 rounded-full flex items-center justify-center font-display text-[0.875rem] ${on ? 'bg-[#e0573f] text-white' : 'bg-[var(--card)] text-[var(--muted)] border border-dashed border-[var(--line-2)]'}">${on ? ico('check', 'w-5 h-5') : i + 1}</div>
+          <div class="text-[0.6875rem] font-bold text-[var(--muted)] tabular-nums text-center leading-tight">${g}G${item ? '<br>+' + ({ hourglass: '모래시계', shield: '보호권', heartFull: '하트' })[item] : ''}</div>
         </div>`;
       }).join('');
       const tasks = d.ids.map(id => {
@@ -214,9 +214,9 @@
         return `<div class="card p-3 flex items-center gap-3 ${cl ? 'opacity-60' : ''}">
           <div class="min-w-0 flex-1">
             <div class="text-[0.8125rem] font-extrabold">${T.t}</div>
-            <div class="flex items-center gap-2 mt-1.5"><div class="progress flex-1"><div style="width:${p / T.goal * 100}%"></div></div><span class="text-[0.625rem] font-bold text-[var(--muted)] tabular-nums">${p}/${T.goal}</span></div>
+            <div class="flex items-center gap-2 mt-1.5"><div class="progress flex-1"><div style="width:${p / T.goal * 100}%"></div></div><span class="text-[0.75rem] font-bold text-[var(--muted)] tabular-nums">${p}/${T.goal}</span></div>
           </div>
-          ${cl ? `<span class="chip shrink-0">${ico('check', 'w-3.5 h-3.5')} 받음</span>` : done ? `<button onclick="claimDaily('${id}')" class="btn btn-gold px-3 py-1.5 rounded-[10px] text-[0.75rem] shrink-0">+150G</button>` : `<span class="text-[0.6875rem] font-bold text-[var(--muted)] shrink-0">150G</span>`}
+          ${cl ? `<span class="chip shrink-0">${ico('check', 'w-3.5 h-3.5')} 받음</span>` : done ? `<button onclick="claimDaily('${id}')" class="btn btn-gold px-3 py-1.5 rounded-[10px] text-[0.8125rem] shrink-0">+150G</button>` : `<span class="text-[0.8125rem] font-bold text-[var(--muted)] shrink-0">150G</span>`}
         </div>`;
       }).join('');
       const boxReady = d.claimed.length === 3 && !d.box;
@@ -231,25 +231,21 @@
         html += `<div class="eyebrow pt-1">❄ 겨울 축제 · 눈송이 ${w.flakes}개</div>` + winterMilestones().map(m => {
           const ok = w.flakes >= m.need, cl = w.claimed.includes(m.need);
           return `<div class="card p-2.5 flex items-center gap-3 ${cl ? 'opacity-60' : ''}">
-            <span class="w-9 h-9 rounded-[10px] bg-[#e6f2fa] text-[#2f6fa3] flex items-center justify-center font-display text-[0.75rem] shrink-0 tabular-nums">${m.need}</span>
-            <div class="min-w-0 flex-1 text-[0.75rem] font-bold">${m.label}</div>
-            ${cl ? `<span class="chip shrink-0">${ico('check', 'w-3.5 h-3.5')}</span>` : ok ? `<button onclick="claimWinter(${m.need})" class="btn btn-gold px-3 py-1.5 rounded-[10px] text-[0.75rem] shrink-0">받기</button>` : `<span class="text-[0.6875rem] font-bold text-[var(--muted)] shrink-0 tabular-nums">${w.flakes}/${m.need}</span>`}
+            <span class="w-9 h-9 rounded-[10px] bg-[#e6f2fa] text-[#2f6fa3] flex items-center justify-center font-display text-[0.8125rem] shrink-0 tabular-nums">${m.need}</span>
+            <div class="min-w-0 flex-1 text-[0.8125rem] font-bold">${m.label}</div>
+            ${cl ? `<span class="chip shrink-0">${ico('check', 'w-3.5 h-3.5')}</span>` : ok ? `<button onclick="claimWinter(${m.need})" class="btn btn-gold px-3 py-1.5 rounded-[10px] text-[0.8125rem] shrink-0">받기</button>` : `<span class="text-[0.8125rem] font-bold text-[var(--muted)] shrink-0 tabular-nums">${w.flakes}/${m.need}</span>`}
           </div>`;
         }).join('');
       }
-      if (state.save.shards) html += `<p class="text-[0.6875rem] font-bold text-[#b8740f]">✦ 모은 황금 조각 ${state.save.shards}개</p>`;
+      if (state.save.shards) html += `<p class="text-[0.8125rem] font-bold text-[#8a5300]">✦ 모은 황금 조각 ${state.save.shards}개</p>`;
       document.getElementById('daily-body').innerHTML = html;
     }
     function updateDailyBar() {
       const bar = document.getElementById('btn-daily-bar');
       if (!bar || !state.save) return;
-      const d = dailyState(), a = state.save.att || { streak: 0 };
+      const d = dailyState();
       const done = d.ids.filter(id => (d.prog[id] || 0) >= DAILY_TASKS[id].goal).length;
-      document.getElementById('daily-bar-prog').textContent = `${done}/3`;
-      document.getElementById('daily-bar-sub').textContent = `출석 ${a.streak}일째${d.box ? ' · 보물상자 열었음' : done === 3 ? ' · 보물상자를 열 수 있어요' : ' · 과제 하나에 150G'}`;
-      const ev = document.getElementById('daily-bar-event');
-      ev.classList.toggle('hidden', !winterActive());
-      if (winterActive()) ev.textContent = `❄ ${winterState().flakes}`;
+      document.getElementById('daily-bar-sub').textContent = d.box ? '모두 끝냈어요' : done === 3 ? '보물상자 열기' : `${done} / 3`;
       document.getElementById('daily-bar-dot').classList.toggle('hidden', !dailyClaimable());
     }
 
@@ -316,14 +312,14 @@
       };
       document.getElementById('branch-opts').innerHTML = `
         <button id="br-a" class="card p-3.5 text-left">
-          <div class="text-[0.6875rem] font-extrabold text-[#c27a12]">단서를 따라가는 길</div>
+          <div class="text-[0.8125rem] font-extrabold text-[#8a5300]">단서를 따라가는 길</div>
           <div class="font-display text-[1.0625rem] mt-0.5">${ca && ca.cont ? ca.cont : '먼 곳'} 어딘가</div>
-          <div class="text-[0.6875rem] font-semibold text-[var(--muted)] mt-1">${clues ? `모은 단서 ${clues}개: ${clueText(to, 1)}` : '보급 상자에서 모은 단서가 가리키는 곳'}</div>
+          <div class="text-[0.8125rem] font-semibold text-[var(--muted)] mt-1">${clues ? `모은 단서 ${clues}개: ${clueText(to, 1)}` : '보급 상자에서 모은 단서가 가리키는 곳'}</div>
         </button>
         <button id="br-b" class="card p-3.5 text-left">
-          <div class="text-[0.6875rem] font-extrabold text-[#2f6fa3]">미지의 길 · +300G</div>
+          <div class="text-[0.8125rem] font-extrabold text-[#2f6fa3]">미지의 길 · +300G</div>
           <div class="font-display text-[1.0625rem] mt-0.5">${cb && cb.cont ? cb.cont : '먼 곳'} 어딘가</div>
-          <div class="text-[0.6875rem] font-semibold text-[var(--muted)] mt-1">아무 단서 없이 떠나는 길. 탐험 보너스를 받아요</div>
+          <div class="text-[0.8125rem] font-semibold text-[var(--muted)] mt-1">아무 단서 없이 떠나는 길. 탐험 보너스를 받아요</div>
         </button>`;
       document.getElementById('br-a').onclick = () => pick('A');
       document.getElementById('br-b').onclick = () => pick('B');
@@ -382,7 +378,7 @@
           cards.push(extraCard('star', `눈송이 +${n}`, `겨울 축제 · 모은 눈송이 ${winterState().flakes}개`));
         }
         const newly = dailyEvent({ stars, hints, combo: state.save.combo || 0, special: !!specialOf(lv), boss: !!b, coins });
-        if (newly) cards.push(extraCard('calendar', '오늘의 과제 완료', '로비의 오늘의 탐험에서 150G를 받으세요'));
+        if (newly) cards.push(extraCard('calendar', '오늘의 과제 완료', '홈의 오늘의 탐험에서 150G를 받으세요'));
         persistSave();
         rewardEl.textContent = `+${coins}`;
         if (cards.length) {
@@ -416,7 +412,7 @@
         checkAttendance();
         startSnow();
         updateDailyBar();
-        if (winterActive() && state.save.tutorialSeen !== false) setTimeout(() => {
+        if (winterActive() && state.save.tutorialSeen !== false && (!V16 || state.save.highestCleared >= 3)) setTimeout(() => {
           if (document.getElementById('modal-guide').classList.contains('hidden')) showTip('winter');
         }, 1500);
       }, 80);
@@ -429,33 +425,7 @@
     function guideImg(mood) { return GUIDE_IMG[mood] || GUIDE_IMG.base; }
     function setGuideFace(el, mood) { if (el) el.src = guideImg(mood); }
     function josa(w, a, b) { const c = w.charCodeAt(w.length - 1); return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
-    function guideLobbyLine() {
-      const lv = state.selectedLevel, era = getEraMeta(lv);
-      const done = chapterProgress(era.era);
-      if (energyNow().n < 1) return ['think', `하트가 다 떨어졌어요. ${formatTime(nextHeartSec())} 뒤에 하나가 차요. 잠깐 쉬었다 가요!`];
-      if (dailyClaimable()) return ['happy', '받을 보상이 있어요! 위의 오늘의 탐험을 눌러 보세요.'];
-      if (bossOf(lv)) return ['cheer', `이번 판에는 ${josa(bossOf(lv).name, '이', '가')} 기다려요. ${bossOf(lv).desc}. 준비됐나요?`];
-      if (isRest(lv)) return ['happy', '수호자를 이겼으니 이번 판은 쉬어 가요. 처음 유물이 많이 놓여 있어요.'];
-      const sp = specialOf(lv);
-      if (sp) return ['cheer', `이번 판은 ${SPECIAL_INFO[sp].name}! ${SPECIAL_INFO[sp].desc}.`];
-      if (done === 0) return ['base', `${era.baseName}에 도착했어요! 첫 판부터 차근차근 풀어 봐요.`];
-      const pts = milestonePoints(era.len), got = (state.save.ms || {})[era.era] || 0, nx = pts.find((p, i) => i >= got && p > done);
-      if (nx && nx - done <= 2) return ['cheer', `보급 상자까지 ${nx - done}판! 다음 목적지 단서가 들어 있어요.`];
-      if (era.len - done <= 2) return ['cheer', `${era.baseName} 복원까지 ${era.len - done}판 남았어요. 거의 다 왔어요!`];
-      const facts = (typeof STORIES !== 'undefined' && STORIES[era.key] ? STORIES[era.key].match(/[^.]*?다\./g) : null) || [];
-      if (facts.length > 1) return ['base', `알고 있었나요? ${facts[1 + (lv % (facts.length - 1))].trim()}`];
-      return ['base', `${era.baseName} 복원 ${done}/${era.len}판. 오늘도 함께 탐험해요!`];
-    }
-    function updateGuideLobby() {
-      const t = document.getElementById('lobby-guide-text');
-      if (!t || !state.save) return;
-      const [mood, line] = guideLobbyLine();
-      t.textContent = line;
-      setGuideFace(document.querySelector('#lobby-guide .guide-face'), mood);
-    }
     (function () {
-      const _rl = renderLobby;
-      renderLobby = function () { _rl.apply(this, arguments); updateGuideLobby(); };
       const _op = openPlaque;
       openPlaque = function (e, done, opt) {
         _op.apply(this, arguments);
@@ -463,6 +433,6 @@
         const g = document.getElementById('plq-guide');
         if (g) g.textContent = done
           ? `${m.baseName}에서는 ${rs.rules.slice(0, 3).join('·') || '기초 합계'} 규칙이 나와요. ${m.len}판, 함께 풀어 봐요!`
-          : `${m.baseName}의 이야기, 재미있죠? 그림 맞추기는 언제든 다시 할 수 있어요.`;
+          : m.full ? `${m.baseName}의 이야기, 재미있죠? 그림 맞추기는 언제든 다시 할 수 있어요.` : `${m.baseName}의 이야기, 재미있죠?`;
       };
     })();

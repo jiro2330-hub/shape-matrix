@@ -110,9 +110,6 @@
     function updateExpBadge() {
       const b = document.getElementById('btn-explorer');
       if (!b || !state.save) return;
-      const xs = xpState(), pct = xs.x / xpNeed(xs.L);
-      document.getElementById('exp-badge-lv').textContent = xs.L;
-      document.getElementById('exp-ring').setAttribute('stroke-dasharray', `${(pct * 94.25).toFixed(1)} 94.25`);
       document.getElementById('exp-dot').classList.toggle('hidden', !GEAR.some(g => gearBuyable(g)));
     }
 
@@ -169,12 +166,12 @@
         const dots = Array.from({ length: g.max }, (_, i) => `<span class="w-2 h-2 rounded-full ${i < l ? '' : 'bg-[#d6e3cf]'}" style="${i < l ? `background:${g.color}` : ''}"></span>`).join('');
         const btn = maxed ? `<span class="chip shrink-0">최고 단계</span>`
           : locked ? `<span class="chip shrink-0 !text-[var(--muted)]">${ico('lock', 'w-3 h-3')}Lv ${g.req[l]}</span>`
-          : `<button onclick="buyGear('${g.id}')" class="btn ${state.save.coins >= g.price[l] ? 'btn-ink' : 'btn-line'} h-9 px-3 rounded-[12px] text-[0.75rem] shrink-0">${ico('coin', 'w-3.5 h-3.5')}${g.price[l].toLocaleString()}</button>`;
+          : `<button onclick="buyGear('${g.id}')" class="btn ${state.save.coins >= g.price[l] ? 'btn-ink' : 'btn-line'} h-9 px-3 rounded-[12px] text-[0.8125rem] shrink-0">${ico('coin', 'w-3.5 h-3.5')}${g.price[l].toLocaleString()}</button>`;
         return `<div class="card px-3 py-2.5 flex items-center gap-2.5">
           <span class="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 text-white" style="background:${g.color}">${ico(g.ico, 'w-5 h-5')}</span>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5"><span class="text-[0.8125rem] font-extrabold">${g.name}</span><span class="flex gap-0.5">${dots}</span></div>
-            <div class="text-[0.6875rem] font-semibold text-[var(--ink-2)] leading-snug">지금 ${g.eff(l)}${maxed ? '' : ` → <b style="color:${g.color}">${g.eff(l + 1)}</b>`}</div>
+            <div class="text-[0.8125rem] font-semibold text-[var(--ink-2)] leading-snug">지금 ${g.eff(l)}${maxed ? '' : ` → <b style="color:${g.color}">${g.eff(l + 1)}</b>`}</div>
           </div>${btn}</div>`;
       }).join('');
     }
@@ -217,7 +214,7 @@
       initGameSession = function () {
         _streak = 0;
         _igs.apply(this, arguments);
-        if (_v9Ease) setTimeout(() => showToast(`막힌 판 도우미 · 처음 유물 +${_v9Ease}개`, 'success'), 400);
+        if (_v9Ease) setTimeout(() => showToast(state.puzzle && state.puzzle.kind ? '막힌 판 도우미 · 앞의 몇 수를 놓아 드렸어요' : `막힌 판 도우미 · 처음 유물 +${_v9Ease}개`, 'success'), 400);
       };
       const _glc = getLevelConfig;
       getLevelConfig = function (lv) {
@@ -276,7 +273,7 @@
           ups.forEach(([L, txt]) => {
             cards.unshift(extraCard('crown', `탐험가 레벨 업! Lv ${L}`, `${expTitle(L)} · ${txt}`));
             const unlock = GEAR.filter(g => g.req[gearLv(g.id)] === L);
-            if (unlock.length) cards.splice(1, 0, extraCard('lens', '장비 강화 열림', unlock.map(g => g.name).join(', ') + ' · 로비 왼쪽 위 레벨 배지에서'));
+            if (unlock.length) cards.splice(1, 0, extraCard('lens', '장비 강화 열림', unlock.map(g => g.name).join(', ') + ' · 나 탭의 탐험 장비에서'));
           });
           if (ups.length) { setTimeout(() => chime(783.99), 1300); showTip('explorer'); }
           rewardEl.textContent = `+${coins}`;
@@ -294,13 +291,6 @@
       };
       const _rl = renderLobby;
       renderLobby = function () { _rl.apply(this, arguments); updateExpBadge(); };
-      const _uh = updateHud;
-      updateHud = function () {
-        _uh.apply(this, arguments);
-        const e = energyNow(), h = document.getElementById('hud-hearts'), t = document.getElementById('hud-heart-timer');
-        if (t && e.n >= ENERGY_MAX) t.textContent = '';
-        if (h && (ENERGY_MAX > 5 || e.n < ENERGY_MAX)) h.innerHTML = `${ico('heart', 'w-3 h-3', true)}<span class="text-[0.6875rem] font-extrabold tabular-nums ml-0.5">${e.n}/${ENERGY_MAX}</span>`;
-      };
       const _ls = loadSave;
       loadSave = function () { const r = _ls.apply(this, arguments); try { applyGear(); } catch (e) {} return r; };
       const _rs = renderShop;
@@ -310,7 +300,7 @@
         if (body && !document.getElementById('shop-gear-link')) body.insertAdjacentHTML('afterbegin',
           `<button id="shop-gear-link" onclick="closeModal('modal-shop');openExplorer()" class="card w-full px-3 py-2.5 flex items-center gap-2.5 text-left">
             <span class="w-9 h-9 rounded-[12px] bg-[#7b5cc4] text-white flex items-center justify-center shrink-0">${ico('pack', 'w-5 h-5')}</span>
-            <span class="min-w-0 flex-1"><span class="block text-[0.8125rem] font-extrabold">탐험 장비 강화</span><span class="block text-[0.6875rem] font-semibold text-[var(--muted)]">한 번 사면 계속 효과가 남아요</span></span>
+            <span class="min-w-0 flex-1"><span class="block text-[0.8125rem] font-extrabold">탐험 장비 강화</span><span class="block text-[0.8125rem] font-semibold text-[var(--muted)]">한 번 사면 계속 효과가 남아요</span></span>
             ${ico('chevR', 'w-4 h-4 shrink-0')}</button>`);
       };
     })();

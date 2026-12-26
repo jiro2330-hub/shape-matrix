@@ -153,7 +153,13 @@ D.update({
 })
 
 import json as _j
-ART = set(_j.load(open(SRC / 'stories.json', encoding='utf-8')))
+# 그림이 나오는 곳 = 이야기가 있고, 그림 파일이 있고, 보류 목록(art_hold.json: 현대 건축물 권리 확인 전)에 없는 곳
+HOLD = set(_j.load(open(HERE / 'art_hold.json', encoding='utf-8')))
+ART = {k for k in _j.load(open(SRC / 'stories.json', encoding='utf-8'))
+       if k not in HOLD and (SRC.parent / 'assets' / 'wonders2' / f'{k}.webp').exists()}
+# 이미 해요체로 다듬은 설명은 그대로 이어 씀
+for m in re.finditer(r"\{ key: '(\w+)'.*?desc: '((?:[^'\\]|\\.)*)' \}", open(SRC / 'parts' / 'chapters200.js', encoding='utf-8').read(), re.S):
+    if m.group(2): D[m.group(1)] = m.group(2).replace("\\'", "'")
 assert len(L) == 200 and all(x['key'] in C for x in L), [x['key'] for x in L if x['key'] not in C]
 esc = lambda s: s.replace('\\', '\\\\').replace("'", "\\'")
 rows = []

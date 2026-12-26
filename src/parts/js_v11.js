@@ -290,9 +290,9 @@
         const cond = k === 'flow' ? '틀리지 않고 여러 번 연달아 맞히기' : c.cond;
         return `<button data-card="${k}" onclick="chooseCard('${k}')" class="card w-full p-3 flex items-center gap-3 text-left">
           <span class="w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 text-white" style="background:${col}">${ico(c.ico, 'w-6 h-6')}</span>
-          <span class="min-w-0 flex-1"><span class="flex items-center gap-1.5"><b class="text-[0.9375rem]">${c.name}</b><span class="text-[0.6875rem] font-bold" style="color:${col}">${gn}</span></span>
-            <span class="block text-[0.75rem] font-semibold text-[var(--ink-2)] leading-snug mt-0.5">${cond}</span>
-            <span class="block text-[0.75rem] font-extrabold leading-snug" style="color:${col}">${c.gain}</span></span></button>`;
+          <span class="min-w-0 flex-1"><span class="flex items-center gap-1.5"><b class="text-[0.9375rem]">${c.name}</b><span class="text-[0.8125rem] font-bold" style="color:${col}">${gn}</span></span>
+            <span class="block text-[0.8125rem] font-semibold text-[var(--ink-2)] leading-snug mt-0.5">${cond}</span>
+            <span class="block text-[0.8125rem] font-extrabold leading-snug" style="color:${col}">${c.gain}</span></span></button>`;
       }).join('');
       openModal('modal-card');
       document.getElementById('card-note').classList.toggle('hidden', !!state.save.tips.card);
@@ -315,6 +315,7 @@
       if (k === 'flow') t = ` · ${Math.min(m.best || 0, flowGoal(state.puzzle))}/${flowGoal(state.puzzle)}`;
       if (k === 'guard') t = m.guardUsed ? ' · 다 썼어요' : ' · 1번 막아요';
       if (k === 'clean') t = state.mistakes || state.hintsUsed ? ' · 놓침' : ' · 진행 중';
+      if (k === 'steady') t = PZ.undos() ? ' · 놓침' : ' · 진행 중';
       el.textContent = CARDS[k].name + t;
       el.style.color = CARD_GROUP[CARDS[k].g][1];
     }
@@ -483,14 +484,14 @@
       handleVictory = function () {
         const k = curCard(), lv = state.selectedLevel, m = state.sessionMeta;
         const first = !!k && !state.save.clearedLevels[lv];
-        const won = !!k && !state.usedContinue && (k === 'flow' ? (m.best || 0) >= flowGoal(state.puzzle) : k === 'clean' ? !state.mistakes && !state.hintsUsed : CARDS[k].g === 'risk');
+        const won = !!k && !state.usedContinue && (k === 'steady' ? !PZ.undos() : k === 'flow' ? (m.best || 0) >= flowGoal(state.puzzle) : k === 'clean' ? !state.mistakes && !state.hintsUsed : CARDS[k].g === 'risk');
         _hv.apply(this, arguments);
         if (!k) return;
         const it = state.save.items || (state.save.items = {}), stars = (state.lastClear || {}).stars || 1;
         let txt = '';
         if (won) {
           if (k === 'glass') txt = rollChest(false);
-          else if (k === 'silent' || k === 'flow') { it.hourglass = (it.hourglass || 0) + 1; txt = '모래시계 1개'; }
+          else if (k === 'silent' || k === 'flow' || k === 'steady') { it.hourglass = (it.hourglass || 0) + 1; txt = '모래시계 1개'; }
           else if (k === 'swift') { const e = energyNow(); if (e.n < ENERGY_MAX) { e.n++; txt = '하트 1개'; } else { state.save.coins += 300; txt = '+300G'; } }
           else { const x = 2 * (first ? 10 + 5 * stars : 3 + stars), ups = gainXp(x); txt = `경험치 +${x}` + ups.map(u => ` · Lv ${u[0]} (${u[1]})`).join(''); }
         } else txt = CARDS[k].g === 'help' ? CARDS[k].gain : state.usedContinue ? '이어서 한 판은 카드 보상이 없어요' : '이번에는 조건을 놓쳤어요';

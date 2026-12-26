@@ -1013,6 +1013,7 @@
         osc.stop(now + dur);
       }
       return {
+        tone,
         isEnabled: () => enabled,
         setEnabled: (v) => { enabled = !!v; },
         click: () => tone(560, 0.045, 'triangle', 0.06, 0, 740),

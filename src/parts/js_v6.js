@@ -62,7 +62,7 @@
         if (g.type === 'nohint') ok = state.hintsUsed === 0;
         if (g.type === 'nomiss') ok = state.mistakes === 0;
         if (g.type === 'time') { ok = state.timerSec <= g.limit; txt = ok ? `${formatTime(g.limit - state.timerSec)} 안에` : g.label; }
-        gc.innerHTML = `★3 · ${txt} ${ok ? '' : '<b class="text-[#e0573f]">놓침</b>'}`;
+        gc.innerHTML = `★3 · ${txt} ${ok ? '' : '<b class="text-[#b23c27]">놓침</b>'}`;
         gc.style.opacity = ok ? '1' : '0.7';
       }
       const combo = state.save.combo || 0;
@@ -121,8 +121,8 @@
     }
     function clueListHtml(eraNum) {
       const n = (state.save.clues || {})[eraNum] || 0;
-      if (!n) return '<p class="text-[0.75rem] font-semibold text-[#7f907c] mt-2">앞 장소를 풀다 보면 보급 상자에서 이곳의 단서가 나와요.</p>';
-      let h = '<div class="card p-3 mt-3 space-y-1"><div class="text-[0.6875rem] font-extrabold text-[#c27a12]">모은 단서</div>';
+      if (!n) return '<p class="text-[0.8125rem] font-semibold text-[var(--muted)] mt-2">앞 장소를 풀다 보면 보급 상자에서 이곳의 단서가 나와요.</p>';
+      let h = '<div class="card p-3 mt-3 space-y-1"><div class="text-[0.8125rem] font-extrabold text-[#8a5300]">모은 단서</div>';
       for (let k = 1; k <= n; k++) h += `<div class="text-[0.8125rem] font-semibold text-[var(--ink)]">${k}. ${clueText(eraNum, k)}</div>`;
       return h + '</div>';
     }
@@ -140,7 +140,7 @@
     function quizFor(e) {
       const m = getEraMeta(eraStart(e));
       const rng = mulberry32(hashSeed(`QUIZ_${e}_${(state.save.quizTries || {})[e] || 0}`));
-      const types = (m.full ? ['img'] : []).concat(['country', 'date']);
+      const types = (m.full && _quizRun ? ['img'] : []).concat(['country', 'date']);   // 방금 끝낸 곳의 그림 문제는 너무 쉬워서 놀이 탭에서만
       const type = types[Math.floor(rng() * types.length)];
       const others = shuffleArr(CHAPTERS.map((_, i) => i + 1).filter(i => i !== e), rng);
       let q, answer, opts = [], img = null;
@@ -150,11 +150,11 @@
       } else if (type === 'country') {
         const cty = landmarkCountry(m.key);
         answer = cty ? cty.name : m.place;
-        q = `「${m.baseName}」은 어느 나라에 있을까요?`;
+        q = `「${m.baseName}」${josa(m.baseName, '은', '는').slice(m.baseName.length)} 어느 나라에 있을까요?`;
         for (const o of others) { const c = landmarkCountry(CHAPTERS[o - 1].key); const nm = c ? c.name : ''; if (nm && nm !== answer && !opts.includes(nm)) opts.push(nm); if (opts.length === 3) break; }
       } else {
         answer = m.date;
-        q = `「${m.baseName}」은 언제 만들어졌을까요?`;
+        q = `「${m.baseName}」${josa(m.baseName, '은', '는').slice(m.baseName.length)} 언제 만들어졌을까요?`;
         const span = Math.max(150, Math.abs(m.y) * 0.25);
         for (const o of others) { const c = CHAPTERS[o - 1]; if (Math.abs(c.y - m.y) > span && c.date !== answer && !opts.includes(c.date)) opts.push(c.date); if (opts.length === 3) break; }
       }
@@ -165,7 +165,7 @@
     function openPlaceQuiz(e, done) {
       _quizDone = done || null;
       const z = quizFor(e);
-      document.getElementById('quiz-title').textContent = `${z.m.baseName} 탐험 퀴즈`;
+      document.getElementById('quiz-title').textContent = '탐험 퀴즈';   // 제목에 장소 이름을 쓰면 그림 문제의 답이 보임
       const img = document.getElementById('quiz-img');
       img.classList.toggle('hidden', !z.img);
       if (z.img) img.src = z.img;
@@ -188,11 +188,11 @@
       const ok = pick === z.answer;
       box.querySelectorAll('button').forEach(b => {
         const o = z.opts[+b.dataset.i];
-        if (o === z.answer) b.classList.add('!bg-[#3c9a4e]', '!text-white', '!border-[#3c9a4e]');
-        else if (b === btn) b.classList.add('!bg-[#e0573f]', '!text-white', '!border-[#e0573f]');
+        if (o === z.answer) b.classList.add('quiz-ok');
+        else if (b === btn) b.classList.add('quiz-no');
         b.disabled = true;
       });
-      const reward = ok ? (retry ? 100 : 300) : 50;
+      const reward = ok ? (retry ? 100 : 300) : retry ? 0 : 50;   // 다시 풀 때 틀리면 보상 없음(반복 이득 막기)
       state.save.coins += reward;
       if (ok) state.save.quiz[z.e] = 1;
       else { if (state.save.quiz[z.e] !== 1) state.save.quiz[z.e] = 0; state.save.quizTries[z.e] = (state.save.quizTries[z.e] || 0) + 1; }
@@ -201,8 +201,8 @@
       const res = document.getElementById('quiz-result');
       res.classList.remove('hidden');
       res.innerHTML = ok
-        ? `<b class="text-[#3c9a4e]">정답! +${reward}G</b> · ${z.m.baseName} 카드 등급이 올라갔어요.<br><span class="text-[var(--ink-2)]">${z.m.desc}</span>`
-        : `<b class="text-[#e0573f]">아쉬워요 · 정답은 ${escapeHtml(z.answer)}</b> (+${reward}G)<br><span class="text-[var(--ink-2)]">${z.m.desc}</span><br><span class="text-[#7f907c]">도감에서 다시 풀 수 있어요.</span>`;
+        ? `<b class="text-[#1f6a3a]">정답! +${reward}G</b> · ${z.m.baseName} 카드 등급이 올라갔어요.<br><span class="text-[var(--ink-2)]">${z.m.desc}</span>`
+        : `<b class="text-[#b23c27]">아쉬워요 · 정답은 ${escapeHtml(z.answer)}</b>${reward ? ` (+${reward}G)` : ''}<br><span class="text-[var(--ink-2)]">${z.m.desc}</span><br><span class="text-[var(--muted)]">박물관에서 다시 풀 수 있어요.</span>`;
       document.getElementById('btn-quiz-next').classList.remove('hidden');
     }
     function closeQuiz() {
@@ -233,8 +233,8 @@
       const tip = g === 'bronze' ? '탐험 퀴즈를 맞히면 은 카드' : g === 'silver' ? '모든 판을 ★3으로 풀면 금 카드' : '최고 등급이에요';
       return `<div class="card p-3 mt-3 flex items-center gap-3">
         <span class="w-10 h-12 rounded-[8px] shrink-0 flex items-center justify-center text-white" style="background:${GRADE[g].color}">${ico('cards', 'w-5 h-5')}</span>
-        <div class="min-w-0 flex-1"><div class="text-[0.8125rem] font-extrabold">${GRADE[g].name}</div><div class="text-[0.6875rem] font-semibold text-[#7f907c]">${tip}</div></div>
-        ${q === 1 ? '' : `<button onclick="closeModal('modal-worldmap'); openPlaceQuiz(${e})" class="btn btn-ink px-3 py-2 rounded-[10px] text-[0.75rem] shrink-0">퀴즈 ${q === 0 ? '다시 ' : ''}풀기</button>`}
+        <div class="min-w-0 flex-1"><div class="text-[0.8125rem] font-extrabold">${GRADE[g].name}</div><div class="text-[0.8125rem] font-semibold text-[var(--muted)]">${tip}</div></div>
+        ${q === 1 ? '' : `<button onclick="closeModal('modal-worldmap'); openPlaceQuiz(${e})" class="btn btn-ink px-3 py-2 rounded-[10px] text-[0.8125rem] shrink-0">퀴즈 ${q === 0 ? '다시 ' : ''}풀기</button>`}
       </div>`;
     }
     function eraGroups() {
@@ -251,20 +251,18 @@
     function titleTiers(total) { return [[3, '여행자'], [Math.ceil(total / 2), '탐험가'], [total, '정복자']].filter((t, i, a) => i === 0 || t[0] > a[i - 1][0]); }
     var _collectTab = 'cards';
     function openCollectionModal() {
-      Sound.click();
-      renderCollection();
-      openModal('modal-collection');
+      setTab('museum');
     }
     function renderCollection() {
       const body = document.getElementById('collect-body');
-      document.getElementById('tab-collect-cards').className = `btn ${_collectTab === 'cards' ? 'btn-ink' : 'btn-line'} flex-1 py-2 rounded-[12px] text-[0.8125rem]`;
-      document.getElementById('tab-collect-titles').className = `btn ${_collectTab === 'titles' ? 'btn-ink' : 'btn-line'} flex-1 py-2 rounded-[12px] text-[0.8125rem]`;
+      document.getElementById('tab-collect-cards').className = `btn ${_collectTab === 'cards' ? 'btn-ink' : 'btn-line'} flex-1 h-11 rounded-[14px] text-[0.9375rem]`;
+      document.getElementById('tab-collect-titles').className = `btn ${_collectTab === 'titles' ? 'btn-ink' : 'btn-line'} flex-1 h-11 rounded-[14px] text-[0.9375rem]`;
       const cnt = { gold: cardCount('gold'), silver: cardCount('silver'), bronze: cardCount('bronze') };
       const got = cnt.gold + cnt.silver + cnt.bronze;
-      document.getElementById('collect-summary').textContent = `카드 ${got}/${CHAPTERS.length} · 금 ${cnt.gold} · 은 ${cnt.silver} · 동 ${cnt.bronze}`;
+      document.getElementById('collect-summary').textContent = `${CHAPTERS.length}장 중 ${got}장 · 금 ${cnt.gold} · 은 ${cnt.silver} · 동 ${cnt.bronze}`;
       if (_collectTab === 'cards') {
         const cur = getEraMeta(state.selectedLevel).era;
-        body.innerHTML = '<div class="grid grid-cols-3 gap-2">' + CHAPTERS.map((c, i) => {
+        body.innerHTML = '<div class="grid grid-cols-3 gap-x-3 gap-y-5">' + CHAPTERS.map((c, i) => {
           const e = i + 1, vis = eraVisibility(e), g = cardGrade(e);
           if (vis === 'hidden' && !g) return '';
           const m = getEraMeta(eraStart(e));
@@ -272,16 +270,12 @@
           const border = g ? GRADE[g].color : 'rgba(40,80,50,0.18)';
           const img = m.full && vis === 'open'
             ? `<img src="${m.full}" loading="lazy" alt="" draggable="false" class="w-full aspect-[3/4] object-cover ${g ? '' : 'grayscale opacity-60'}" />`
-            : `<div class="w-full aspect-[3/4] flex items-center justify-center bg-[#e6f0da] text-[#7f907c] font-display text-[1.5rem]">${vis === 'open' ? '' : '?'}</div>`;
+            : `<div class="w-full aspect-[3/4] flex items-center justify-center bg-[var(--card)] text-[var(--muted)] font-display text-[1.5rem]">${vis === 'open' ? '' : '?'}</div>`;
           const needQuiz = g && (state.save.quiz || {})[e] === undefined;
-          return `<button onclick="closeModal('modal-collection'); openWorldMapModal(); showAtlasDetail(${e})" class="relative rounded-[12px] overflow-hidden bg-white text-left" style="border:3px solid ${border}">
-            ${img}
-            ${needQuiz ? '<span class="dot-badge !right-1 !top-1"></span>' : ''}
-            ${e === cur ? `<span class="absolute left-1 top-1 chip !py-0 !px-1.5 !text-[0.5625rem] !bg-[#1d2b22] !text-white !border-[#1d2b22]">현재</span>` : ''}
-            <div class="px-1.5 py-1">
-              <div class="text-[0.5625rem] font-bold text-[#7f907c] tabular-nums">${pad2(e)} · ${g ? GRADE[g].name : vis === 'open' ? `${prog}/${m.len}` : '다음 목적지'}</div>
-              <div class="text-[0.6875rem] font-extrabold leading-tight truncate">${vis === 'open' ? m.baseName : '???'}</div>
-            </div>
+          return `<button onclick="openWorldMapModal(); showAtlasDetail(${e})" class="mus-card">
+            <span class="mus-pic">${img}${needQuiz ? '<span class="new-dot"></span>' : ''}${e === cur ? '<em>지금</em>' : ''}</span>
+            <b>${vis === 'open' ? m.baseName : '???'}</b>
+            <span class="tabular-nums">${g ? `<i style="background:${border}"></i>${GRADE[g].name}` : vis === 'open' ? `${prog} / ${m.len}` : '다음 목적지'}</span>
           </button>`;
         }).join('') + '</div>';
       } else {
@@ -294,9 +288,9 @@
           const tiers = titleTiers(list.length);
           if (cat !== lastCat) { html += `<div class="eyebrow mt-3 mb-1.5">${cat}</div>`; lastCat = cat; }
           html += `<div class="card p-3 mb-2">
-            <div class="flex items-center justify-between gap-2"><span class="font-display text-[0.9375rem]">${name}</span><span class="text-[0.6875rem] font-bold text-[#7f907c] tabular-nums">${done}/${list.length}</span></div>
+            <div class="flex items-center justify-between gap-2"><span class="font-display text-[0.9375rem]">${name}</span><span class="text-[0.8125rem] font-bold text-[var(--muted)] tabular-nums">${done}/${list.length}</span></div>
             <div class="progress mt-1.5"><div style="width:${done / list.length * 100}%"></div></div>
-            <div class="flex flex-wrap gap-1 mt-2">${tiers.map(([need, t]) => `<span class="chip ${done >= need ? '!bg-[#fff4d6] !border-[#e9a93a] !text-[#b8740f]' : 'opacity-50'}">${name} ${t} · ${need}곳</span>`).join('')}</div>
+            <div class="flex flex-wrap gap-1 mt-2">${tiers.map(([need, t]) => `<span class="chip ${done >= need ? '!bg-[#fff4d6] !border-[#e9a93a] !text-[#8a5300]' : 'opacity-50'}">${name} ${t} · ${need}곳</span>`).join('')}</div>
           </div>`;
         }
         body.innerHTML = html;
@@ -325,7 +319,7 @@
     function decChallenge(s) {
       try {
         const o = JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
-        if (!o || !(o.l >= 1 && o.l <= MAX_LEVEL) || typeof o.t !== 'number' || !(o.s >= 1 && o.s <= 3)) return null;
+        if (!o || !(o.l >= 1 && o.l <= MAX_LEVEL) || typeof o.t !== 'number' || (V16 && o.p !== 16) || !(o.s >= 1 && o.s <= 3)) return null;
         o.n = String(o.n || '친구').slice(0, 12);
         return o;
       } catch (e) { return null; }
@@ -335,7 +329,7 @@
     async function shareChallenge() {
       const c = state.lastClear;
       if (!c) return;
-      const o = { l: c.level, t: c.time, s: c.stars, n: myName() };
+      const o = { l: c.level, t: c.time, s: c.stars, n: myName(), ...(V16 ? { p: 16 } : {}) };
       const url = challengeLink(o);
       const text = `셰이프 매트릭스 도전장! 레벨 ${o.l}을 ${'★'.repeat(o.s)} ${formatTime(o.t)}에 풀었어요. 같은 퍼즐로 이길 수 있나요?`;
       state.save.sharedCount = (state.save.sharedCount || 0) + 1;

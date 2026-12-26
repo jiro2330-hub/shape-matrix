@@ -81,8 +81,8 @@
           <div class="min-w-0 flex-1">
             <p class="text-[0.875rem] font-semibold leading-relaxed text-[var(--ink)]">${text}</p>
             <div class="flex items-center justify-between mt-2">
-              <span class="text-[0.6875rem] font-bold text-[var(--muted)] tabular-nums">${opts.count || ''}</span>
-              ${opts.wait ? '' : '<span class="text-[0.75rem] font-extrabold text-[#2f8143]">눌러서 계속</span>'}
+              <span class="text-[0.8125rem] font-bold text-[var(--muted)] tabular-nums">${opts.count || ''}</span>
+              ${opts.wait ? '' : '<span class="text-[0.8125rem] font-extrabold text-[#2f8143]">눌러서 계속</span>'}
             </div>
           </div>
         </div>`;
@@ -91,7 +91,7 @@
       if (!opts.wait) L.querySelectorAll('.tut-block, .fixed, #tut-bubble').forEach(d => d.addEventListener('click', () => { Sound.click(); tutNext(); }));
       // 건너뛰기
       const skip = document.createElement('button');
-      skip.className = 'fixed btn btn-line h-8 px-3 rounded-full text-[0.75rem]';
+      skip.className = 'fixed btn btn-line h-8 px-3 rounded-full text-[0.8125rem]';
       skip.style.left = '0.75rem';
       skip.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)';
       skip.textContent = '튜토리얼 건너뛰기';
@@ -153,7 +153,7 @@
     }
     function tutRelics() {
       const row = ALL_SHAPE_IDS.map(id => `<div class="card py-2 flex flex-col items-center gap-1">${renderRelicSVG(id, 'w-8 h-8')}
-        <span class="text-[0.6875rem] font-bold text-[var(--ink-2)]">${SHAPES[id].shortName}</span><span class="font-display text-[1rem] leading-none">${SHAPES[id].vertices}</span></div>`).join('');
+        <span class="text-[0.8125rem] font-bold text-[var(--ink-2)]">${SHAPES[id].shortName}</span><span class="font-display text-[1rem] leading-none">${SHAPES[id].vertices}</span></div>`).join('');
       tutCard(`<div class="eyebrow">유물 5종</div>
         <h3 class="font-display text-[1.25rem] leading-tight mt-0.5">유물마다 꼭짓점 수가 달라요</h3>
         <div class="grid grid-cols-5 gap-1.5 mt-3 text-center">${row}</div>
@@ -183,7 +183,7 @@
         const first = !state.save.highestCleared;
         _tut = { step: 99, target: [0, 0] };
         tutCard(guideHead(first ? '잘했어요. 이제 첫 번째 장소에서 진짜 탐험을 시작해요.' : '잘했어요. 이어서 탐험해요.'), [
-          { k: 'go', label: first ? '레벨 1 시작하기' : '로비로 가기', main: true, go: () => {
+          { k: 'go', label: first ? '레벨 1 시작하기' : '홈으로 가기', main: true, go: () => {
             _tut = null; tutHide();
             if (first) startCampaignLevel(1, true); else showScreen('lobby');
             if (_tipQueue.length) setTimeout(openTipNow, 300);

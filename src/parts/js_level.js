@@ -1,7 +1,7 @@
-    const MAX_LEVEL = 10000;
+    const CURVE_MAX = 10000, MAX_LEVEL = V16 ? PLAN.total : CURVE_MAX;
     // 난이도 진행도 0~1 (레벨 401부터 10000까지 서서히 상승)
     function levelTension(level) {
-      return Math.max(0, Math.min(1, (level - 401) / (MAX_LEVEL - 401)));
+      return Math.max(0, Math.min(1, (level - 401) / (CURVE_MAX - 401)));
     }
 
     function getLevelConfig(level) {
@@ -124,7 +124,7 @@
       if (isBoss && t >= 0.5) extra.lives = Math.max(1, extra.lives - 1);
 
       // 마지막 레벨: 모든 규칙 + 하트 1개
-      if (level >= MAX_LEVEL) {
+      if (level >= CURVE_MAX) {
         size = 6; shapes = ['C', 'T', 'S', 'P', 'H'];
         Object.keys(rules).forEach(k => { rules[k] = k !== 'latin' && k !== 'noTouch'; });
         extra.lives = 1; extra.blindCount = 1; initialGivens = 0;
@@ -133,7 +133,7 @@
     }
 
     function getDifficultyLabel(level) {
-      if (level >= MAX_LEVEL) return '최종 시련';
+      if (level >= CURVE_MAX) return '최종 시련';
       if (level % 10 === 0) return '수호자 보스전';
       if (level <= 15) return '입문 · 눌러서 시작';
       if (level <= 400) return level <= 150 ? '보통' : '어려움';

@@ -46,12 +46,14 @@ def replace_region(start_marker, end_marker, new_code, keep_end=True):
 # 1) 카탈로그 (섹션 1 전체)
 a = js.index('    /* =========================================================================\n     * 1. ')
 b = js.index('    /* =========================================================================\n     * 2. ')
-js = js[:a] + part('js_catalog.js') + '\n' + js[b:]
+cat = re.sub(r' *\/\*__CHAPTERS__.*?\*\/', lambda m: part('chapters200.js').rstrip('\n'), part('js_catalog.js'), count=1, flags=re.S)
+if 'const CHAPTERS = [' not in cat: sys.exit('장소 목록을 넣을 자리가 없어요 (js_catalog.js 의 __CHAPTERS__)')
+js = js[:a] + cat + '\n' + js[b:]
 
 # 2) getEraMeta + getDifficultyLabel → 새 챕터 메타/모자이크 유틸
 a, _ = func_span('getEraMeta')
 b = js.index('    function getLevelConfig(')
-js = js[:a] + part('js_era.js').lstrip() + '\n' + js[b:]
+js = js[:a] + '    const V16 = !window.__LEGACY__;\n' + part('js_plan.js') + part('js_era.js').lstrip() + '\n' + js[b:]
 
 # 2b) 레벨 구성 교체 (1~10000 난이도 곡선)
 a, b = func_span('getLevelConfig')
@@ -100,7 +102,7 @@ js = js[:a] + part('js_modals.js').lstrip() + '\n' + part('js_globe.js') + '\n' 
 # 6) 세부 패치
 rep("document.getElementById('screen-game').style.background = bgGradient;", 'setGameBackdrop(bgGradient);')
 rep("initGameSession(puzzle, `레벨 ${lv}${cfg.isBoss ? ' 👑' : ''}`, cfg.eraMeta.name, cfg.eraMeta.gameBg, { mode: 'campaign', level: lv });",
-    "initGameSession(puzzle, `레벨 ${lv}${cfg.isBoss ? ' · 보스' : ''}`, `CH ${pad2(cfg.eraMeta.chapter)} · ${cfg.eraMeta.name}`, cfg.eraMeta.full, { mode: 'campaign', level: lv });")
+    "initGameSession(puzzle, `레벨 ${lv}${cfg.isBoss ? ' · 보스' : ''}`, cfg.eraMeta.name, cfg.eraMeta.full, { mode: 'campaign', level: lv });")
 rep("""        '🌟 오늘의 퍼즐',
         `${today} · 4×4 스페셜 유적`,
         'linear-gradient(180deg, #ec4899 0%, #7e22ce 50%, #312e81 100%)',""",
@@ -179,7 +181,7 @@ b = js.index("      // 설정 모달")
 js = js[:a] + js[b:]
 # 히어로 이미지 누락 안내 (assets 폴더 없이 HTML만 옮겼을 때)
 rep("""      // 메인 로비 시작
-      showScreen('lobby');""", """      document.getElementById('lobby-hero-sketch').addEventListener('error', () => {
+      showScreen('lobby');""", """      document.getElementById('poster-img').addEventListener('error', () => {
         showToast('그림을 찾지 못했어요. HTML 옆에 assets 폴더가 있어야 해요.', 'warn');
       }, { once: true });
 
@@ -205,18 +207,15 @@ rep("""      // 메인 로비 시작
 
 js += '\n' + part('js_v6.js')
 import json as _json
-js += '\n    var STORIES = ' + _json.dumps(_json.load(open(P / 'stories.json', encoding='utf-8')), ensure_ascii=False) + ';\n' + part('js_v7.js') + '\n' + part('js_v8.js') + '\n' + part('js_v9.js') + '\n' + part('js_v10.js') + '\n' + part('js_v11.js')
+js += '\n    var STORIES = ' + _json.dumps(_json.load(open(P / 'stories.json', encoding='utf-8')), ensure_ascii=False) + ';\n' + part('js_v7.js') + '\n' + part('js_v8.js') + '\n' + part('js_v9.js') + '\n' + part('js_v10.js') + '\n' + part('js_v11.js') + '\n' + part('js_v12.js') + '\n' + part('js_subgames.js') + '\n' + part('js_v13.js') + '\n    var PLACE_HUE = ' + open(P / 'palettes.json', encoding='utf-8').read() + ';\n' + part('js_v14.js') + '\n' + part('js_jigsaw.js') + '\n    const BOARDS = ' + _json.dumps(_json.load(open(P / 'boards.json', encoding='utf-8')), separators=(',', ':')) + ';\n' + part('js_puzzles.js') + part('js_v16.js')
+rep("      sandboxMode: true, //", "      sandboxMode: false, // v12부터 처음 설치하면 꺼짐 ·")
 # v6: 장소 완주 퀴즈 → 여정, 도전장 모드 다음 버튼
 rep("""      const afterJourney = fn => {
         const j = state.pendingJourney;
         state.pendingJourney = null;
         if (j) playJourney(j.from, j.to, fn); else fn();
-      };""", """      const afterJourney = fn => {
-        const j = state.pendingJourney;
-        state.pendingJourney = null;
-        const go = () => { if (j) playJourney(j.from, j.to, fn); else fn(); };
-        if (state.pendingQuiz) { const q = state.pendingQuiz; state.pendingQuiz = null; openPlaceQuiz(q, go); } else go();
-      };""")
+      };""", """      const afterJourney = (fn, home) => runPending(fn, home);   // v12: 발굴 → 퀴즈 → 여정 (js_v12.js)""")
+rep("        afterJourney(() => showScreen('lobby'));", "        afterJourney(() => showScreen('lobby'), true);")
 rep("""        if (state.mode === 'custom') startCustomPuzzle();
         else afterJourney(() => startCampaignLevel(state.selectedLevel));""", """        if (state.mode === 'custom') startCustomPuzzle();
         else if (state.mode === 'challenge') showScreen('lobby');
@@ -253,8 +252,6 @@ rep("""      document.getElementById('btn-go-home').addEventListener('click', ()
         if (!resolveFail(true)) return;""")
 rep('    const HINT_FILL_COST = 50;', '    var HINT_FILL_COST = 50;')
 rep("        isEnabled: () => enabled,", "        isEnabled: () => enabled,\n        suspend: () => { try { ctx && ctx.state === 'running' && ctx.suspend(); } catch (e) {} },\n        resume: () => { try { ctx && enabled && ctx.state === 'suspended' && ctx.resume(); } catch (e) {} },")
-rep('class="sum ${rCls}">', 'class="sum ${rCls}" data-rsum="${r}">')
-rep('class="sum ${cCls}">', 'class="sum ${cCls}" data-csum="${c}">')
 # ---- 조립 ----
 head = part('head.html')
 body = part('body.html')

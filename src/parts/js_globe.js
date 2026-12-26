@@ -499,7 +499,7 @@
       document.getElementById('journey-desc').textContent = mystery ? '이곳의 그림 조각을 모두 맞추면 이름과 이야기가 공개돼요.' : to.desc;
       const rs = chapterRuleSummary(toEraNum);
       document.getElementById('journey-rules').innerHTML = rs.sizes.map(x => `<span class="chip">${x}×${x}</span>`).join('') + rs.rules.map(r => `<span class="chip">${r}</span>`).join('');
-      document.getElementById('journey-eyebrow').textContent = `Chapter ${pad2(to.chapter)}${to.lap > 1 ? ` · ${to.lap}회차` : ''} · 다음 목적지`;
+      document.getElementById('journey-eyebrow').textContent = `${to.chapter}번째 장소${to.lap > 1 ? ` · ${to.lap}회차` : ''} · 다음 목적지`;
       document.getElementById('journey-title').textContent = mystery ? '어디일까요?' : to.baseName;
       document.getElementById('journey-sub').textContent = mystery ? `${ctyB && ctyB.cont ? ctyB.cont + ' 어딘가' : '먼 곳 어딘가'}` : `${to.date} · ${to.place}`;
       const cap = document.getElementById('journey-caption');
