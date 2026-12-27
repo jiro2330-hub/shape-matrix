@@ -21,6 +21,7 @@
       <section id="tab-home" class="tab-panel poster">
         <div id="poster-art" class="poster-art">
           <img id="poster-img" alt="" draggable="false" />
+          <canvas id="poster-cv" class="hidden" width="720" height="900" aria-hidden="true"></canvas>
           <span id="poster-noart" class="hidden">그림 준비 중</span>
         </div>
         <header class="top-bar poster-hud">
@@ -101,6 +102,7 @@
         <header class="top-bar tab-head"><div><h1>박물관</h1><p id="collect-summary"></p></div></header>
         <div class="flex gap-1.5">
           <button id="tab-collect-cards" class="btn btn-ink flex-1">카드</button>
+          <button id="tab-collect-relics" class="btn btn-line flex-1 hidden">유물</button>
           <button id="tab-collect-titles" class="btn btn-line flex-1">칭호</button>
         </div>
         <div id="collect-body"></div>
@@ -298,7 +300,7 @@
 
           <div class="card p-3 space-y-2.5">
             <div class="flex items-center gap-2">
-              <input type="number" id="input-jump-lv" min="1" max="2204" placeholder="레벨로 이동 (1~2204)" class="flex-1 min-w-0 px-3 py-2 rounded-[11px] border-[1.5px] border-[var(--line-2)] bg-[var(--card)] text-[0.875rem] font-semibold text-[var(--ink)] focus:outline-none focus:border-[var(--ink)] tabular-nums" />
+              <input type="number" id="input-jump-lv" min="1" max="2000" placeholder="레벨로 이동 (1~2000)" class="flex-1 min-w-0 px-3 py-2 rounded-[11px] border-[1.5px] border-[var(--line-2)] bg-[var(--card)] text-[0.875rem] font-semibold text-[var(--ink)] focus:outline-none focus:border-[var(--ink)] tabular-nums" />
               <button id="btn-jump-go" class="btn btn-ink px-4 py-2 rounded-[11px] text-[0.8125rem] shrink-0">이동</button>
             </div>
             <label id="sandbox-row" class="flex items-center justify-between gap-3 text-[0.8125rem] font-semibold text-[var(--ink-2)] cursor-pointer">
@@ -496,6 +498,7 @@
           <div id="vic-hero" class="hero">
             <img id="vic-hero-sketch" class="hero-sketch" alt="" draggable="false" />
             <div id="vic-hero-tiles" class="hero-tiles"></div>
+            <canvas id="vic-cv" width="720" height="432" aria-hidden="true"></canvas>
             <div id="vic-stamp" class="stamp hidden animate-stamp">완전 복원</div>
           </div>
         </div>
@@ -673,6 +676,14 @@
     </div>
 
     <!-- v15: 그림 맞추기 -->
+    <div id="modal-site" class="hidden fixed inset-0 z-[64] overlay site-screen">
+      <div class="site-in">
+        <canvas id="site-cv" width="720" height="900"></canvas>
+        <button id="btn-site-back" class="site-back" aria-label="나중에 하기"><i data-ico="chevL" class="w-6 h-6"></i></button>
+        <span id="site-name" class="site-name"></span>
+        <div id="site-msg" class="site-msg"></div>
+      </div>
+    </div>
     <div id="modal-jigsaw" class="hidden fixed inset-0 z-[66] overlay jig-screen">
       <div class="jigin">
         <div class="top-bar jigtop">

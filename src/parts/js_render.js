@@ -54,7 +54,7 @@
         { id: 'm_hundred', title: '세계 일주 준비', desc: '레벨 100개 클리어', prog: Math.min(100, clearedCount), goal: 100, reward: 1500 },
         { id: 'm_three_ch', title: '세 곳의 불가사의', desc: '랜드마크 3곳 완전 복원', prog: Math.min(3, restored), goal: 3, reward: 3000 },
         { id: 'm_lv1000', title: '먼 길의 탐험가', desc: '레벨 500 도달', prog: Math.min(500, state.save.highestCleared), goal: 500, reward: 5000 },
-        { id: 'm_lv5000', title: '세계의 절반', desc: '레벨 1100 도달', prog: Math.min(1100, state.save.highestCleared), goal: 1100, reward: 20000 },
+        { id: 'm_lv5000', title: '세계의 절반', desc: '레벨 1000 도달', prog: Math.min(1000, state.save.highestCleared), goal: 1000, reward: 20000 },
         { id: 'm_lv10000', title: '전설의 탐험가', desc: `마지막 레벨 ${MAX_LEVEL} 클리어`, prog: Math.min(MAX_LEVEL, state.save.highestCleared), goal: MAX_LEVEL, reward: 100000 }
       ];
     }

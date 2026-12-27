@@ -207,7 +207,7 @@ rep("""      // 메인 로비 시작
 
 js += '\n' + part('js_v6.js')
 import json as _json
-js += '\n    var STORIES = ' + _json.dumps(_json.load(open(P / 'stories.json', encoding='utf-8')), ensure_ascii=False) + ';\n' + part('js_v7.js') + '\n' + part('js_v8.js') + '\n' + part('js_v9.js') + '\n' + part('js_v10.js') + '\n' + part('js_v11.js') + '\n' + part('js_v12.js') + '\n' + part('js_subgames.js') + '\n' + part('js_v13.js') + '\n    var PLACE_HUE = ' + open(P / 'palettes.json', encoding='utf-8').read() + ';\n' + part('js_v14.js') + '\n' + part('js_jigsaw.js') + '\n    const BOARDS = ' + _json.dumps(_json.load(open(P / 'boards.json', encoding='utf-8')), separators=(',', ':')) + ';\n' + part('js_puzzles.js') + part('js_v16.js')
+js += '\n    var STORIES = ' + _json.dumps(_json.load(open(P / 'stories.json', encoding='utf-8')), ensure_ascii=False) + ';\n' + part('js_v7.js') + '\n' + part('js_v8.js') + '\n' + part('js_v9.js') + '\n' + part('js_v10.js') + '\n' + part('js_v11.js') + '\n' + part('js_v12.js') + '\n' + part('js_subgames.js') + '\n' + part('js_v13.js') + '\n    var PLACE_HUE = ' + open(P / 'palettes.json', encoding='utf-8').read() + ';\n' + part('js_v14.js') + '\n' + part('js_jigsaw.js') + '\n    const BOARDS = ' + _json.dumps(_json.load(open(P / 'boards.json', encoding='utf-8')), separators=(',', ':')) + ';\n' + part('js_puzzles.js') + part('js_v16.js') + '\n    const SITE_DATA = ' + _json.dumps(_json.load(open(P / 'sites.json', encoding='utf-8')), ensure_ascii=False, separators=(',', ':')) + ';\n' + part('js_site.js')
 rep("      sandboxMode: true, //", "      sandboxMode: false, // v12부터 처음 설치하면 꺼짐 ·")
 # v6: 장소 완주 퀴즈 → 여정, 도전장 모드 다음 버튼
 rep("""      const afterJourney = fn => {

@@ -666,7 +666,7 @@ HINTS16 = """async()=>{let n=0;while(!state.solved&&n<60){n++;state.hintsUsed=0;
 
 
 async def t17_boards(b):
-    """v16: 2,204판이 모두 열리고, 힌트만 따라가도 끝까지 풀림. 어느 폭에서도 화면을 넘지 않음"""
+    """v16: 2,000판이 모두 열리고, 힌트만 따라가도 끝까지 풀림. 어느 폭에서도 화면을 넘지 않음"""
     ctx, pg = await new_page(b, v16=True)
     r = await pg.evaluate("""()=>{const bad=[],n={};handleVictory=()=>{};
       const doc=PLAN.KINDS.filter(k=>k!=='sum').map(k=>[k,BOARDS[k].split('\\n').length,PLAN.cnt[k]]).filter(x=>x[1]!==x[2]);
@@ -681,6 +681,12 @@ async def t17_boards(b):
         if(bad.length>8)break}
       return [bad,doc,n]}""")
     check('t17 문제 수가 구성과 같음', not r[1], str(r[1])); check('t17 새 퍼즐 전 판을 힌트로 끝까지 풂', not r[0], str(r[0]))
+    r = await pg.evaluate("""()=>{const bad=[],H=PLAN.HARD,sz=lv=>PZ.size(PLAN.kind[lv],PZ.read(PLAN.kind[lv],boardText(PLAN.kind[lv],PLAN.idx[lv]))),avg=(a,b)=>{let s=0,n=0;for(let lv=a;lv<=b;lv++)if(PLAN.kind[lv]!=='sum'){s+=sz(lv);n++}return s/n};
+      for(let lv=1;lv<=MAX_LEVEL;lv++){const e=eraOfLevel(lv),k=PLAN.kind[lv];if(k in H&&e<H[k])bad.push('이른 어려운 퍼즐 '+lv)}
+      for(let e=2;e<=200;e++)if(PLAN.mix[e].slice().sort().join()===PLAN.mix[e-1].slice().sort().join())bad.push('같은 조합 '+e);
+      for(let e=1;e<=200;e++){const L=PLAN.start[e]+9,k=PLAN.kind[L];if(!PLAN.mix[e].includes(k))bad.push('보스 '+e);if(k==='sum')continue;for(let l=L-9;l<L;l++)if(PLAN.kind[l]===k&&sz(l)>sz(L))bad.push('보스가 더 작음 '+e)}
+      const a=[avg(1,50),avg(51,300),avg(301,1000),avg(1001,2000)];if(!a.every((x,i)=>!i||x>a[i-1]))bad.push('크기 '+a);return [bad,a]}""")
+    check('t17 뒤로 갈수록 판이 커지고, 보스가 가장 크고, 어려운 퍼즐은 늦게 나옴', not r[0], str(r)[:300])
     r = await pg.evaluate("""()=>{const bad=[];for(let lv=1;lv<=MAX_LEVEL;lv++)if(PLAN.kind[lv]==='sum'&&(PLAN.idx[lv]%9===0||bossOf(lv))){const c=getLevelConfig(lv);if(c.eraMeta.era!==eraOfLevel(lv))bad.push(lv);const p=generateUniquePuzzle(c);if(!p||countSolutions16(p)!==1)bad.push(lv+'x')}return bad}""".replace('countSolutions16(p)', '(p.solution&&p.solution.length===p.size?1:0)'))
     check('t17 합계 퍼즐도 새 레벨 번호로 만들어짐', not r, str(r[:8]))
     await ctx.close()
@@ -708,9 +714,10 @@ async def t18_play16(b):
     ctx, pg = await new_page(b, v16=True); n0 = len(page_errors)
     check('t18 첫 실행에 인사 창', await pg.evaluate("!document.getElementById('modal-hello').classList.contains('hidden')"))
     await pg.click('#btn-hello-go'); await pg.wait_for_timeout(500)
-    check('t18 첫 판에 방법 창', await pg.evaluate("state.puzzle.kind==='slide'&&!document.getElementById('modal-pzhow').classList.contains('hidden')"))
+    check('t18 첫 판에 방법 창', await pg.evaluate("state.puzzle.kind==='ten'&&!document.getElementById('modal-pzhow').classList.contains('hidden')"))
     await pg.click('#btn-pzh-go'); await pg.wait_for_timeout(300)
     # 줄 밀기: 진짜 손가락 끌기
+    await pg.evaluate(OPEN16, [await pg.evaluate("PLAN.kind.findIndex((k,l)=>k==='slide'&&PLAN.pos[l]===4)"), 1]); await pg.wait_for_timeout(300)
     bx = await pg.evaluate("(()=>{const r=document.getElementById('pz-bd').getBoundingClientRect();return [r.left,r.top,PZ.G().u]})()")
     await pg.mouse.move(bx[0] + bx[2] * .5, bx[1] + bx[2] * .5); await pg.mouse.down(); await pg.mouse.move(bx[0] + bx[2] * 1.2, bx[1] + bx[2] * .5, steps=6); await pg.mouse.up()
     check('t18 손가락으로 줄이 밀림', await pg.evaluate("PZ.moves()") == 1)
@@ -757,6 +764,10 @@ async def t18_play16(b):
     a = await pg.evaluate("!!_tut"); await pg.evaluate("tutEnd(true)"); await pg.wait_for_timeout(300)
     r = await pg.evaluate("[state.sessionMeta.level, !state.puzzle.kind, document.getElementById('screen-game').classList.contains('pz-on')]")
     check('t18 합계 퍼즐 처음이면 연습 판부터', a and r == [kinds['sum'], True, False], str([a, r]))
+    # 보스 판은 힌트 1번
+    await pg.evaluate(OPEN16, [await pg.evaluate("PLAN.kind.findIndex((k,l)=>k==='path'&&PLAN.pos[l]===10&&l>300)"), 1])
+    r = await pg.evaluate("()=>{for(let i=0;i<3;i++){triggerSmartHint();if(PZ.pending())triggerSmartHint()}return state.hintsUsed}")
+    check('t18 보스 판은 힌트 1번', r == 1, str(r))
     # 장소를 떠날 때: 관문·대결 없이 퀴즈·여정만, 다음 장소 이름은 숨김
     end = await pg.evaluate("PLAN.start[42]+PLAN.len[42]-1")
     await pg.evaluate("()=>{for(let l=1;l<%d;l++)state.save.clearedLevels[l]={stars:2}}" % end)
@@ -792,19 +803,109 @@ async def t19_migrate(b):
     await pg2.goto(URL); await pg2.wait_for_timeout(1500)
     r = await pg2.evaluate("()=>{const s=state.save;return [s.coins>=4321,s.xp===777,eraOfLevel(s.highestCleared+1),chapterProgress(19)===PLAN.len[19],chapterProgress(20),!!(s.pend&&(s.pend.s||s.pend.u)),!!localStorage.getItem('shape_matrix_backup_v15'),s.stars===Object.values(s.clearedLevels).reduce((a,x)=>a+x.stars,0),Object.keys(s.jig).length,state.selectedLevel===s.highestCleared+1]}")
     check('t19 장소·골드·장비 그대로', r[0] and r[1] and r[2] == 20 and r[3] and r[4] in (4, 5) and not r[5] and r[6] and r[7] and r[8] == 2 and r[9], str(r))
-    check('t19 달라진 점 안내', '열 가지' in await pg2.evaluate("document.getElementById('modal-tip').innerText"))
+    check('t19 달라진 점 안내', '새로 짜였어요' in await pg2.evaluate("document.getElementById('modal-tip').innerText"))
     lv = r and await pg2.evaluate("state.save.highestCleared")
     await pg2.reload(); await pg2.wait_for_timeout(1300)
     check('t19 두 번 옮기지 않음', await pg2.evaluate("state.save.highestCleared") == lv)
     await pg2.evaluate("()=>{document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));['home','map','play'].forEach(t=>{try{showTab(t)}catch(e){}});showScreen('lobby')}")
     check('t19 기록에 시간이 없어도 화면이 깨지지 않음', 'NaN' not in await pg2.evaluate("document.body.innerText") and 'undefined' not in await pg2.evaluate("document.body.innerText"))
     check('t19 오류 없음', len(page_errors) == n0, ' | '.join(page_errors[n0:n0 + 3]))
+    # v16 기록 (장소마다 판 수가 달랐음) → v17
+    ctx3 = await b.new_context(viewport={'width': 375, 'height': 740}); pg3 = await ctx3.new_page(); pg3.on('pageerror', lambda e: page_errors.append(f't19: {e}'))
+    await pg3.goto(URL); await pg3.wait_for_timeout(900)
+    await pg3.evaluate("()=>{const T=v16Table(),s=state.save;s.clearedLevels={};const at=T.start[70]+5;for(let l=1;l<at;l++)s.clearedLevels[l]={stars:3};s.highestCleared=at-1;s.coins=999;s.v16=1;delete s.v17;s.tips={v16:1};persistSave()}")
+    await pg3.reload(); await pg3.wait_for_timeout(1300)
+    r = await pg3.evaluate("()=>{const s=state.save;return [eraOfLevel(s.highestCleared+1),chapterProgress(69),chapterProgress(70),s.coins>=999,s.v17===1,!!localStorage.getItem('shape_matrix_backup_v16')]}")
+    check('t19 v16 기록도 같은 장소로 옮겨짐', r == [70, 10, 4, True, True, True], str(r))
+    check('t19 v16 사용자에게도 안내', '새로 짜였어요' in await pg3.evaluate("document.getElementById('modal-tip').innerText"))
+    await ctx3.close()
     await ctx.close(); await ctx2.close()
+
+
+AT20 = """([e,i])=>{const n=PLAN.start[e]-1+[3,6,9,10][i],s=state.save;s.clearedLevels={};for(let l=1;l<=n;l++)s.clearedLevels[l]={stars:2};s.highestCleared=n;s.pend={w:[e,i]};s.site={};s.coins=1000;state.selectedLevel=n+1;window.__done=0;openSite(e,i,()=>{window.__done=1})}"""
+# 작업을 정답대로 끝까지 해냄 (화면 좌표가 아니라 작업의 down/move/up 을 그대로 부름)
+DO20 = """()=>{const w=__site.w(),st=n=>{for(let i=0;i<n;i++)__site.step(.03)};
+  if(w.k==='dig')for(const f of w.f){w.down(f.x-60,f.y);for(let i=0;i<40&&f.q<1;i++)w.move(f.x+(i%2?-50:50),f.y);w.up()}
+  else if(w.k==='probe'){const n=w.q.N,C=Math.min(104,600/(n+.9)),ox=(720-C*(n+.8))/2;w.q.P.flat().forEach(c=>w.down(ox+(c%n+.5)*C,225+(Math.floor(c/n)+.5)*C))}
+  else if(w.k==='trace'){w.down(...w.Q[0]);for(let i=1;i<=w.Q.length;i++)w.move(...w.Q[i%w.Q.length]);w.up()}
+  else if(w.k==='euler'){const {V,E,odd}=w,go=(p,u)=>{if(u.length===E.length)return p;const L=p[p.length-1];for(let i=0;i<E.length;i++)if(!u.includes(i)&&E[i].includes(L)){const r=go([...p,E[i][0]===L?E[i][1]:E[i][0]],[...u,i]);if(r)return r}},p=go([odd[0]],[]);w.down(...V[p[0]]);p.slice(1).forEach(i=>w.move(...V[i]));w.up()}
+  else if(w.k==='fix')for(const p of [...w.p]){for(let t=0;t<4&&p.a%4;t++){w.down(p.x,p.y);w.up()}if(!p.ok){w.down(p.x,p.y);w.move(p.x+30,p.y+30);w.move(p.c[0]+(p.sx-p.x)+0,p.c[1]+0);w.up()}}
+  else if(w.k==='rise'){let g=0;while(w.i<w.n&&g++<9000){__site.step(.01);if(w.mode==='sw'&&Math.abs(w.x)<14)w.down()}}
+  else{w.down(w.c[0]+w.x,w.c[1]+w.y);w.move(w.c[0],w.c[1]);w.up();let g=0;while(!w.over&&g++<2000)__site.step(.02)}
+  st(3);return w.k}"""
+
+
+async def t20_site(b):
+    """v18: 유적 짓기 — 앞의 10곳 작업이 모두 끝까지 되고, 순서·건너뛰기·다시 열기·화면 넘침·다음 장소 숨김"""
+    ctx, pg = await new_page(b, v16=True); n0 = len(page_errors)
+    r = await pg.evaluate("""()=>{const bad=[],E=Object.keys(SITES).map(Number);if(E.length!==SITE_DATA.length)bad.push('장소 key');
+      for(const e of E){const s=SITES[e];if(!getEraMeta(eraStart(e)).full)bad.push(s.k+' 그림');if(s.w.filter(Boolean).length<2)bad.push(s.k+' 작업 수');if(s.it.length!==3)bad.push(s.k+' 유물');if(s.w[0]==='dig'&&s.at.length!==3)bad.push(s.k+' 자리');if(s.w.includes('fix')&&!__site.art[s.art])bad.push(s.k+' 조각 그림');for(const P of s.P)if(P.some(p=>p[0]<0||p[0]>720||p[1]<0||p[1]>900))bad.push(s.k+' 바깥')}return bad}""")
+    check('t20 장소 자료', not r, str(r))
+    await pg.evaluate(CLEAN); await pg.evaluate(TIPS_SEEN)
+    bad = []
+    jobs = await pg.evaluate("Object.keys(SITES).flatMap(e=>[0,1,2,3].filter(i=>i===3||SITES[e].w[i]).map(i=>[+e,i]))")
+    for e, i in jobs:
+        await pg.evaluate(AT20, [e, i]); await pg.wait_for_function("document.getElementById('site-go')||__site.w()")
+        if i < 3: await pg.evaluate("document.getElementById('site-go').click()")
+        k = await pg.evaluate(DO20)
+        try: await pg.wait_for_selector('#site-next', timeout=6000)
+        except Exception: bad.append(f'{e}-{i} {k}: 안 끝남'); await pg.evaluate("document.getElementById('btn-site-back').click()"); continue
+        if e in (1, 3, 9): await pg.screenshot(path=str(SHOTS / f't20_done_{e}_{i}.png'))
+        await pg.evaluate("document.getElementById('site-next').click()")
+        r = await pg.evaluate("([e,i])=>[window.__done,(state.save.pend||{}).w||null,((state.save.site||{})[e]||[])[i]||0,state.save.coins,document.getElementById('modal-site').classList.contains('hidden')]", [e, i])
+        if not (r[0] == 1 and r[1] is None and r[4] and (i == 3 or (r[2] >= 1 and r[3] == 1000 + 20 * r[2]))): bad.append(f'{e}-{i} {k}: {r}')
+    check(f't20 작업 {len(jobs)}개가 모두 끝까지 됨, 별과 골드 기록', not bad, str(bad[:5]))
+    # 실제 흐름: 세 번째 판 → 작업 → 다음 레벨 / 보스 → 머릿돌 → 퀴즈 → 여정
+    async def win(lv):
+        await pg.evaluate("lv=>{const s=state.save;s.clearedLevels={};for(let l=1;l<lv;l++)s.clearedLevels[l]={stars:2};s.highestCleared=lv-1;delete s.pend;s.energy=undefined;state.selectedLevel=lv;_cardPick={lv,card:null};startCampaignLevel(lv,true)}", lv)
+        await pg.wait_for_timeout(300); await pg.evaluate(CLEAN); await pg.evaluate("handleVictory()"); await pg.wait_for_timeout(1600)
+    await win(3)
+    r = await pg.evaluate("[document.getElementById('btn-vic-next').textContent,(state.save.pend||{}).w,document.getElementById('vic-hero').classList.contains('site-on')]")
+    check('t20 세 번째 판 뒤에 작업이 예약됨', r == ['흙 걷어 내기', [1, 0], True], str(r)); await pg.screenshot(path=str(SHOTS / 't20_vic.png'))
+    await pg.evaluate("document.getElementById('btn-vic-home').click()"); await pg.wait_for_timeout(500)
+    r = await pg.evaluate("[state.screen,document.getElementById('hm-line').textContent,document.getElementById('modal-site').classList.contains('hidden'),!document.getElementById('poster-cv').classList.contains('hidden')]")
+    check('t20 홈으로 가면 남은 작업을 알려 줌', r[0] == 'lobby' and '작업이 남아' in r[1] and r[2] and r[3], str(r))
+    await pg.evaluate("persistSave()"); await pg.reload(); await pg.wait_for_timeout(1300); await pg.evaluate(CLEAN); await pg.evaluate(TIPS_SEEN)
+    await pg.evaluate("document.getElementById('btn-lobby-play').click()"); await pg.wait_for_timeout(700)
+    check('t20 앱을 다시 열어도 레벨 4 앞에 작업부터', await pg.evaluate("!document.getElementById('modal-site').classList.contains('hidden')&&!!document.getElementById('site-skip')"))
+    await pg.evaluate("document.getElementById('site-skip').click()"); await pg.wait_for_timeout(500)
+    r = await pg.evaluate("[document.getElementById('modal-site').classList.contains('hidden'),(state.save.pend||{}).w||null,relicOwned(1,0),state.screen,(state.sessionMeta||{}).level||0,!document.getElementById('modal-card').classList.contains('hidden')]") if await pg.evaluate("!!document.getElementById('modal-card')") else await pg.evaluate("[document.getElementById('modal-site').classList.contains('hidden'),(state.save.pend||{}).w||null,relicOwned(1,0)]")
+    check('t20 건너뛰어도 다음 판으로 가고 유물은 박물관에', r[0] and r[1] is None and r[2], str(r))
+    await win(4); check('t20 작업이 없는 판은 그대로 다음 레벨', await pg.evaluate("!(state.save.pend||{}).w&&!document.getElementById('btn-vic-next').textContent.includes('작업')"))
+    await win(6); check('t20 작업이 없는 여섯 번째 판(괴베클리 테페)', await pg.evaluate("!(state.save.pend||{}).w"))
+    await win(10)
+    next_name = await pg.evaluate("getEraMeta(11).baseName")
+    r = await pg.evaluate("[document.getElementById('btn-vic-next').textContent,(state.save.pend||{}).w,(state.save.pend||{}).j]")
+    check('t20 보스 뒤에 머릿돌', r[0] == '머릿돌 올리기' and r[1] == [1, 3] and r[2] == [1, 2], str(r))
+    await pg.evaluate("document.getElementById('btn-vic-next').click()"); await pg.wait_for_function("__site.w()&&__site.w().k==='fin'"); await pg.evaluate(DO20); await pg.wait_for_selector('#site-next')
+    leak = await pg.evaluate("n=>document.body.innerText.includes(n)", next_name)
+    await pg.evaluate("document.getElementById('site-next').click()"); await pg.wait_for_timeout(500)
+    r = await pg.evaluate("[!document.getElementById('modal-quiz').classList.contains('hidden'),siteState(1).col]")
+    check('t20 머릿돌 → 탐험 퀴즈, 다음 장소 이름은 숨김', r[0] and r[1] == 1400 and not leak, str([r, leak]))
+    # 이미 지나온 곳과 자료가 없는 곳
+    r = await pg.evaluate("""()=>{const s=state.save;s.clearedLevels={};for(let l=1;l<=115;l++)s.clearedLevels[l]={stars:2};s.highestCleared=115;delete s.pend;s.site={};state.selectedLevel=116;document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));showScreen('lobby');return [siteState(1).col,siteState(10).col,document.getElementById('poster-cv').classList.contains('hidden')]}""")
+    check('t20 이미 지나온 장소는 완성된 모습, 11번째 장소부터는 예전 그대로', r == [1400, 1400, True], str(r))
+    await pg.evaluate("setTab('museum');_collectTab='relics';renderCollection()"); await pg.wait_for_timeout(400)
+    r = await pg.evaluate("[document.querySelectorAll('.relic').length,document.querySelectorAll('[data-w]').length,document.getElementById('collect-summary').textContent]")
+    check('t20 박물관 유물 30점과 다시 하기', r[0] == 30 and r[1] >= 20 and '30 / 30' in r[2], str(r)); await pg.screenshot(path=str(SHOTS / 't20_museum.png'))
+    c0 = await pg.evaluate("state.save.coins"); await pg.evaluate("document.querySelector('[data-w]').click()"); await pg.wait_for_selector('#site-go'); await pg.evaluate("document.getElementById('site-go').click()"); await pg.evaluate(DO20); await pg.wait_for_selector('#site-next', timeout=6000); await pg.evaluate("document.getElementById('site-next').click()")
+    check('t20 다시 하는 작업은 골드 없음, 박물관으로 돌아옴', await pg.evaluate("c=>state.save.coins===c&&curTab()==='museum'&&document.getElementById('modal-site').classList.contains('hidden')", c0))
+    check('t20 오류 없음', len(page_errors) == n0, ' | '.join(page_errors[n0:n0 + 3])); await ctx.close()
+    for w, h in ((320, 568), (360, 640), (430, 932)):
+        ctx, pg = await new_page(b, w, h, v16=True); await pg.evaluate(CLEAN); await pg.evaluate(TIPS_SEEN); bad = []
+        for e, i in jobs:
+            await pg.evaluate(AT20, [e, i]); await pg.wait_for_function("document.getElementById('site-go')||__site.w()")
+            for st in (0, 1):
+                m = await pg.evaluate("()=>{const q=document.querySelector('.site-in'),c=document.getElementById('site-cv').getBoundingClientRect(),o=[];if(q.scrollHeight>q.clientHeight+1)o.push('세로 '+(q.scrollHeight-q.clientHeight));if(document.documentElement.scrollWidth>innerWidth)o.push('가로');if(Math.abs(c.width/c.height-.8)>.01)o.push('비율');return o}")
+                if m: bad.append(f'{e}-{i}-{st}:{m}')
+                if i < 3 and not st: await pg.evaluate("document.getElementById('site-go').click()"); await pg.wait_for_timeout(120)
+            if w == 320 and e in (1, 6, 10): await pg.screenshot(path=str(SHOTS / f't20_320_{e}_{i}.png'))
+        check(f't20 {w}×{h}: 넘침 없음', not bad, str(bad[:5])); await ctx.close()
 
 
 TESTS_SYNC = {'t01': t01_build, 't02': t02_static, 't03': t03_tone}
 TESTS_PAGE = {'t04': t04_levels, 't05': t05_layout, 't06': t06_juice_gear, 't07': t07_tutorial, 't08': t08_save_compat, 't09': t09_sound,
-              't10': t10_logic, 't11': t11_hint, 't12': t12_cards, 't13': t13_tabs_dig, 't14': t14_gates, 't15': t15_theme, 't16': t16_jigsaw, 't17': t17_boards, 't18': t18_play16, 't19': t19_migrate}
+              't10': t10_logic, 't11': t11_hint, 't12': t12_cards, 't13': t13_tabs_dig, 't14': t14_gates, 't15': t15_theme, 't16': t16_jigsaw, 't17': t17_boards, 't18': t18_play16, 't19': t19_migrate, 't20': t20_site}
 
 
 async def main():

@@ -20,8 +20,8 @@
     }
     // 합계 퍼즐은 예전 10,000판 난이도 곡선에서 알맞은 자리를 빌려 씀 (처음 10판은 쉬운 4×4, 끝은 6×6)
     function sumCurve(lv) {
-      const i = PLAN.idx[lv], u = i / (PLAN.cnt.sum - 1);
-      return Math.round(u < 0.1 ? 12 + u * 3880 : u < 0.5 ? 400 + (u - 0.1) * 10000 : 4700 + (u - 0.5) * 10400) + (i % 3);
+      const i = PLAN.idx[lv], u = Math.min(1, PLAN.diff[lv] / 1.1);
+      return Math.min(CURVE_MAX, Math.round(u < 0.1 ? 12 + u * 3880 : u < 0.5 ? 400 + (u - 0.1) * 10000 : 4700 + (u - 0.5) * 10400) + (i * 7) % 40);
     }
     // 막혔을 때 바꿔 풀 판: 앞에서 만난 다른 퍼즐 가운데 조금 쉬운 것
     function altLevel(lv) {
@@ -33,13 +33,15 @@
     }
 
     /* ---------- 예전 기록 옮기기: 장소·골드·카드·장비는 그대로, 레벨 번호와 별만 새 구성에 맞춤 ---------- */
-    function migrate16() {
+    // v16 때의 장소별 판 수 (6 · 8 · 10 · 11 · 12판)
+    function v16Table() { const len = [0], start = [0]; let lv = 1; for (let e = 1; e <= CHAPTERS.length; e++) { const n = e === 1 ? 6 : e === 2 ? 8 : e <= 60 ? 10 : e <= 130 ? 11 : 12; len.push(n); start.push(lv); lv += n; } return { len, start }; }
+    function migrate17() {
       const s = state.save;
-      if (!V16 || s.v16) return;
+      if (!V16 || s.v17) return;
       const had = Object.keys(s.clearedLevels || {}).length > 0;
       if (had) {
-        try { localStorage.setItem('shape_matrix_backup_v15', localStorage.getItem(STORAGE_KEY) || ''); } catch (e) { /* 무시 */ }
-        const T = oldEraTable(), old = s.clearedLevels, now = {};
+        try { localStorage.setItem(s.v16 ? 'shape_matrix_backup_v16' : 'shape_matrix_backup_v15', localStorage.getItem(STORAGE_KEY) || ''); } catch (e) { /* 무시 */ }
+        const T = s.v16 ? v16Table() : oldEraTable(), old = s.clearedLevels, now = {};
         let stars = 0, top = 0;
         for (let e = 1; e <= CHAPTERS.length; e++) {
           let n = 0, st = 0;
@@ -55,9 +57,9 @@
         const p = s.pend; if (p) { delete p.s; delete p.u; if (p.j && eraOfLevel(state.selectedLevel) !== p.j[1]) delete p.j; }
         if (!s.tips) s.tips = {};
         s.showV16 = 1;
-        clearSession();
       }
-      s.v16 = 1;
+      clearSession();   // 풀던 판은 레벨 구성이 달라 이어 갈 수 없음
+      s.v16 = s.v17 = 1;
       persistSave();
     }
 
@@ -71,7 +73,7 @@
       const _boss = bossOf;
       bossOf = function (x) {
         const lv = real(x);
-        if (!lv || lv < 1 || lv > MAX_LEVEL || !last(lv) || eraOfLevel(lv) < 2) return null;
+        if (!lv || lv < 1 || lv > MAX_LEVEL || !last(lv)) return null;
         if (PLAN.kind[lv] !== 'sum') return { id: 'place', name: '보스 판', desc: '이곳에서 가장 어려운 판', cfg: null };
         return _boss((1000 + (hashSeed(`SB_${lv}`) % 800)) * 10);
       };
@@ -83,6 +85,8 @@
         const k = PLAN.kind[lv], h = hashSeed(`SP16_${lv}`) % 2;
         return ['slide', 'rot', 'flip', 'sum'].includes(k) ? (h ? 'attack' : 'gold') : 'gold';
       };
+      const _hmx = hintMax;
+      hintMax = function () { return state.mode === 'campaign' && state.sessionMeta && bossOf(state.sessionMeta.level) ? Math.min(1, _hmx()) : _hmx(); };   // 보스 판은 힌트 1번
       cardLevel = lv => eraOfLevel(lv) >= 3 && !state.save.clearedLevels[lv] && [3, 7].includes(PLAN.pos[lv]) && !bossOf(lv);
       gatePoints = () => [];   // 관문은 놀이 탭으로 옮김
       const _glc = getLevelConfig;
@@ -96,7 +100,7 @@
       let wantAlt = 0;
       const _gen = generateUniquePuzzle;
       generateUniquePuzzle = function (cfg) { return cfg.kind ? pzStub(cfg.level, wantAlt) : _gen.apply(this, arguments); };
-      chapterRuleSummary = e => ({ sizes: [], shapes: [], rules: [pzInfo(PLAN.hero[e]).n] });
+      chapterRuleSummary = e => ({ sizes: [], shapes: [], rules: PLAN.mix[e].map(k => pzInfo(k).n) });
       const _time = timeLimitFor;
       timeLimitFor = function (lv, p) {
         if (!p || !p.kind) return _time.apply(this, arguments);
@@ -253,7 +257,7 @@
       };
 
       const _load = loadSave;
-      loadSave = function () { const r = _load.apply(this, arguments); migrate16(); return r; };
+      loadSave = function () { const r = _load.apply(this, arguments); migrate17(); return r; };
       const _bg = v6UpdateGameRow;
       v6UpdateGameRow = function () {
         _bg.apply(this, arguments);
@@ -268,9 +272,9 @@
       renderMapTab = function () { _mt.apply(this, arguments); $('map-level').textContent = `레벨 ${state.selectedLevel} · ${pzInfo(kindOf(state.selectedLevel)).n}`; };
 
       TIPS.special = ['특수판', '장소마다 6번째 판은 골드 러시(골드 3배)나 타임 어택(제한 시간)이에요. 화면 위에 표시돼요.'];
-      TIPS.boss = ['보스 판', '장소마다 마지막 판은 그곳에서 가장 어려운 보스 판이에요. 이기면 골드 200을 더 받아요.'];
+      TIPS.boss = ['보스 판', '장소마다 마지막 판은 그곳에서 가장 어려운 보스 판이에요. 힌트는 한 번만 쓸 수 있고, 이기면 골드 200을 더 받아요.'];
       TIPS.ease = ['막힌 판 도우미', '같은 판을 2번 실패하면 다음 도전부터 앞의 몇 수를 미리 놓아 드려요. 방법 버튼에서 다른 퍼즐로 바꿀 수도 있어요.'];
-      TIPS.v16 = ['퍼즐이 열 가지가 됐어요', '이제 장소마다 다른 퍼즐이 나와요. 지금까지 가 본 장소와 골드, 카드, 장비는 그대로이고, 레벨 번호와 별은 새 구성에 맞게 바뀌었어요.'];
+      TIPS.v17 = ['레벨이 새로 짜였어요', '이제 장소 한 곳이 10레벨이고, 뒤로 갈수록 판이 넓어지고 어려워져요. 지금까지 가 본 장소와 골드, 카드, 장비는 그대로이고, 레벨 번호와 별은 새 구성에 맞게 바뀌었어요.'];
     })();
     var openPzHow;
 
@@ -284,5 +288,5 @@
       $('btn-pzh-go').addEventListener('click', () => closeModal('modal-pzhow'));
       $('btn-hello-go').addEventListener('click', () => { closeModal('modal-hello'); startCampaignLevel(1, true); });
       $('btn-hello-later').addEventListener('click', () => closeModal('modal-hello'));
-      if (state.save.showV16) { delete state.save.showV16; persistSave(); showTip('v16'); }
+      if (state.save.showV16) { delete state.save.showV16; persistSave(); showTip('v17'); }
     });

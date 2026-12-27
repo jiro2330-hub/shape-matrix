@@ -319,7 +319,7 @@
     function decChallenge(s) {
       try {
         const o = JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
-        if (!o || !(o.l >= 1 && o.l <= MAX_LEVEL) || typeof o.t !== 'number' || (V16 && o.p !== 16) || !(o.s >= 1 && o.s <= 3)) return null;
+        if (!o || !(o.l >= 1 && o.l <= MAX_LEVEL) || typeof o.t !== 'number' || (V16 && o.p !== 17) || !(o.s >= 1 && o.s <= 3)) return null;
         o.n = String(o.n || '친구').slice(0, 12);
         return o;
       } catch (e) { return null; }
@@ -329,7 +329,7 @@
     async function shareChallenge() {
       const c = state.lastClear;
       if (!c) return;
-      const o = { l: c.level, t: c.time, s: c.stars, n: myName(), ...(V16 ? { p: 16 } : {}) };
+      const o = { l: c.level, t: c.time, s: c.stars, n: myName(), ...(V16 ? { p: 17 } : {}) };
       const url = challengeLink(o);
       const text = `머릿돌 도전장! 레벨 ${o.l}을 ${'★'.repeat(o.s)} ${formatTime(o.t)}에 풀었어요. 같은 퍼즐로 이길 수 있나요?`;
       state.save.sharedCount = (state.save.sharedCount || 0) + 1;
