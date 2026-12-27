@@ -154,7 +154,8 @@
         else if (o.mode === 'duel') {
           const n = subSave().st[o.e] || 0;
           intro(`<h2>도굴단과 마지막 대결</h2><p>도굴단보다 먼저 유물을 찾아요. ${n ? `모은 별 ${n}개 덕분에 도굴단이 그만큼 늦게 출발해요.` : '많이 한꺼번에 해내면 도굴단이 뒤로 밀려나요.'}</p>`, '대결하지 않고 떠나기');
-        } else pickStage();
+        } else if (o.mode === 'site') play(o.keys[0]);
+        else pickStage();
       }
       function intro(html, skip) {
         const on = { skip: leave };
@@ -173,17 +174,17 @@
         const r = run; if (!r) return;
         shut(); r.key = k; r.paused = true; ps = [];
         document.querySelectorAll('.sub-pop').forEach(e => e.remove());
-        Promise.all([loadRelics(), loadPic(r.e)]).then(([rel, img]) => {
+        Promise.all([r.rel || loadRelics(), r.img || loadPic(r.e)]).then(([rel, img]) => {
           if (run !== r) return;
           if (r.A) r.A.alive = false;
           const A = r.A = toolbox(true), s = subSave();
           $('sub-cv').classList.remove('hidden');
-          fit(A); A.rel = rel; A.img = img;
+          fit(A); A.rel = rel; A.img = img; if (r.rel) A.relK = Object.keys(rel);
           r.S = { up: s.up, gold: 0, earn: r.mode !== 'free' };
           r.G = SubGames[k](A, r.stage, r.S);
           r.rv = r.mode === 'duel' ? -duelHead(r.e) : null; r.pg = 0; r.paused = false; r.over = false;
           $('sub-rival').classList.toggle('hidden', r.mode !== 'duel');
-          $('sub-title').textContent = SUBS[k].name;
+          $('sub-title').textContent = r.name || SUBS[k].name;
           $('sub-say').style.top = k === 'wall' ? '62%' : '12px';
           A.say(r.G.hint, s.seen[k] ? 2600 : 5200); s.seen[k] = 1;
           hud(); cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
@@ -192,6 +193,7 @@
       function finish(win, st, msg) {
         const r = run, s = subSave(); if (!r || r.over) return;
         r.over = true; r.paused = true;
+        if (r.mode === 'site' && win) { const f = r.win; SFX.win(); close(true); closeModal('modal-sub'); f(st); return; }
         const k = r.key;
         let extra = '', gold = r.S.gold || 0;
         if (win) SFX.win();
@@ -206,13 +208,13 @@
           s.fail = 0; r.won = true;
           const p = state.save.pend; if (p) delete p[r.mode === 'gate' ? 's' : 'u'];   // 받은 보상을 다시 받지 못하게 바로 지움
         } else s.fail = (s.fail || 0) + 1;
-        if (r.mode !== 'free') state.save.coins += gold;
+        if (r.mode !== 'free' && r.mode !== 'site') state.save.coins += gold;
         persistSave(); updateHud();
         const easy = !win && r.mode !== 'free' && r.stage > 0 && s.fail >= 2;
         const title = win ? (r.mode === 'duel' ? '도굴단보다 먼저 찾았어요' : '성공했어요') : r.stolen ? '도굴단이 먼저 찾았어요' : '아쉽게 끝났어요';
         const btns = win
           ? (r.mode === 'free' ? `${r.stage < 2 ? '<button class="sub-btn" data-a="n">다음 단계</button>' : ''}<button class="sub-btn ${r.stage < 2 ? 'line' : ''}" data-a="r">한 번 더</button><button class="sub-btn line" data-a="x">닫기</button>` : `<button class="sub-btn" data-a="x">${r.mode === 'duel' ? '다음 목적지로 떠나기' : '계속하기'}</button>`)
-          : `<button class="sub-btn" data-a="r">바로 다시 하기</button>${easy ? '<button class="sub-btn line" data-a="z">한 단계 쉽게 하기</button>' : ''}${r.mode !== 'free' ? '<button class="sub-btn line" data-a="o">다른 게임 고르기</button>' : ''}<button class="sub-btn line" data-a="x">${r.mode === 'free' ? '닫기' : r.mode === 'duel' ? '대결을 그만두고 떠나기' : '건너뛰기'}</button>`;
+          : `<button class="sub-btn" data-a="r">바로 다시 하기</button>${easy ? '<button class="sub-btn line" data-a="z">한 단계 쉽게 하기</button>' : ''}${r.mode !== 'free' && r.mode !== 'site' ? '<button class="sub-btn line" data-a="o">다른 게임 고르기</button>' : ''}<button class="sub-btn line" data-a="x">${r.mode === 'site' ? r.exit : r.mode === 'free' ? '닫기' : r.mode === 'duel' ? '대결을 그만두고 떠나기' : '건너뛰기'}</button>`;
         const draw = () => {
           sheet(`${win ? stars(st) : ''}<h2>${title}</h2><p>${msg}</p>${extra ? `<p class="sub-got">${extra}</p>` : ''}${k === 'drill' ? upgrades() : ''}<div class="sub-gap"></div>${btns}`,
             { n: () => { r.stage++; play(k); }, r: () => play(k), z: () => { r.stage--; s.fail = 0; play(k); }, o: () => { shut(); open(Object.assign({}, r, { A: null, G: null })); }, x: leave });
@@ -222,7 +224,7 @@
       }
       function leave() {
         const r = run; if (!r) return;
-        if (r.mode !== 'free' && state.save.pend) { delete state.save.pend[r.mode === 'gate' ? 's' : 'u']; persistSave(); }
+        if (r.mode !== 'free' && r.mode !== 'site' && state.save.pend) { delete state.save.pend[r.mode === 'gate' ? 's' : 'u']; persistSave(); }
         close();
         if (r.done) r.done();
         else if (state.screen === 'lobby') { renderLobby(); renderTab(); }
@@ -243,7 +245,7 @@
       function later() {   // 관문·대결을 남겨 두고 홈으로
         const won = run && run.won;
         if (won) { leave(); return; }
-        close(); showScreen('lobby');
+        const q = run && run.quit; close(); if (q) q(); else showScreen('lobby');
       }
 
       /* ---- 드릴 강화 (골드로) ---- */

@@ -88,7 +88,23 @@
       const _hmx = hintMax;
       hintMax = function () { return state.mode === 'campaign' && state.sessionMeta && bossOf(state.sessionMeta.level) ? Math.min(1, _hmx()) : _hmx(); };   // 보스 판은 힌트 1번
       cardLevel = lv => eraOfLevel(lv) >= 3 && !state.save.clearedLevels[lv] && [3, 7].includes(PLAN.pos[lv]) && !bossOf(lv);
-      gatePoints = () => [];   // 관문은 놀이 탭으로 옮김
+      gatePoints = () => [];   // 관문은 여행에서 뺌
+      /* v19: 놀이 탭 없앰. 그림 맞추기와 장소 퀴즈는 박물관에서. 네 게임(js_subgames)은 뒤쪽 장소의 작업으로 쓰려고 코드만 남김 */
+      TABS.splice(TABS.indexOf('play'), 1);
+      const _rt19 = renderTab;
+      renderTab = function () {
+        _rt19.apply(this, arguments);
+        if (state.screen !== 'lobby' || !state.save || curTab() !== 'museum') return;
+        const q = quizPool().length;
+        document.getElementById('play-jig-sub').textContent = `다녀온 곳 ${visitedEras().filter(e => getEraMeta(eraStart(e)).full).length}곳`;
+        document.getElementById('play-quiz-sub').textContent = q >= 3 ? '5문제 풀기' : `3곳을 끝내면 열려요`;
+        document.getElementById('btn-play-quiz').classList.toggle('off', q < 3);
+      };
+      window.addEventListener('DOMContentLoaded', () => {
+        const m = document.getElementById('museum-play');
+        ['btn-play-jig', 'btn-play-quiz'].forEach(i => m.appendChild(document.getElementById(i)));
+        m.classList.remove('hidden'); document.getElementById('tabbar').classList.add('four');
+      });
       const _glc = getLevelConfig;
       getLevelConfig = function (lv) {
         if (kindOf(lv) === 'sum') {

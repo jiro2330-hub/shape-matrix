@@ -1,5 +1,5 @@
 // 머릿돌 서비스 워커 — 한 번 연 뒤에는 인터넷 없이도 실행
-const CORE = 'sm-core-v18-1';      // 게임을 고쳐 올릴 때 이 이름의 숫자를 올리면 새 버전으로 바뀜
+const CORE = 'sm-core-v21-1';      // 게임을 고쳐 올릴 때 이 이름의 숫자를 올리면 새 버전으로 바뀜
 const IMG = 'sm-img-v3';          // 장소 그림은 따로 보관 (그림을 바꾸면 이 숫자도 올리기)
 const CORE_FILES = [
   './', './index.html', './manifest.webmanifest',

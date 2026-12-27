@@ -55,7 +55,7 @@
     function homeLine(era, lv) {
       const s = state.save, done = chapterProgress(era.era);
       if (pendJ()) return ['다음 목적지로 떠날 준비가 됐어요'];
-      if (energyNow().n < 1) return ['하트가 없어요. 놀이에서 쉬었다 가요', () => setTab('play')];
+      if (energyNow().n < 1) return V16 ? ['하트가 없어요. 박물관에서 쉬었다 가요', () => setTab('museum')] : ['하트가 없어요. 놀이에서 쉬었다 가요', () => setTab('play')];
       if ((s.pend || {}).s) return ['관문이 기다리고 있어요', () => { Sound.click(); openGate(); }];
       const rec = s.clearedLevels[lv];
       if (rec) return [`이미 푼 판이에요 · ${'★'.repeat(rec.stars)}${rec.bestTime ? ' ' + formatTime(rec.bestTime) : ''}`];

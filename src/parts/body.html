@@ -100,6 +100,7 @@
       <!-- 박물관 (도감) -->
       <section id="tab-museum" class="tab-panel tab-page hidden">
         <header class="top-bar tab-head"><div><h1>박물관</h1><p id="collect-summary"></p></div></header>
+        <div id="museum-play" class="museum-play hidden"></div>
         <div class="flex gap-1.5">
           <button id="tab-collect-cards" class="btn btn-ink flex-1">카드</button>
           <button id="tab-collect-relics" class="btn btn-line flex-1 hidden">유물</button>
@@ -556,8 +557,7 @@
       <div class="sub-wrap">
         <header class="top-bar sub-head">
           <button id="btn-sub-close" aria-label="나가기"><i data-ico="x" class="w-6 h-6"></i></button>
-          <div class="sub-info"><p><b id="sub-title"></b><span id="sub-st" class="tabular-nums"></span></p><div class="sub-track"><i id="sub-bar"></i></div></div>
-          <div id="sub-lives" class="sub-lives" role="img"></div>
+          <div class="sub-info"><p><b id="sub-title"></b><span id="sub-st" class="tabular-nums"></span><span id="sub-lives" class="sub-lives" role="img"></span></p><div class="sub-track"><i id="sub-bar"></i></div></div>
         </header>
         <div id="sub-rival" class="sub-rival hidden"><span id="sub-rival-t" class="tabular-nums"></span><div class="sub-track"><i id="sub-rival-bar"></i></div></div>
         <div id="sub-area"><img id="sub-bg" alt="" draggable="false" /><canvas id="sub-cv"></canvas><div id="sub-say" role="status"></div></div>

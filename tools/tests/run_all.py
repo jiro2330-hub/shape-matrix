@@ -824,19 +824,20 @@ async def t19_migrate(b):
 
 AT20 = """([e,i])=>{const n=PLAN.start[e]-1+[3,6,9,10][i],s=state.save;s.clearedLevels={};for(let l=1;l<=n;l++)s.clearedLevels[l]={stars:2};s.highestCleared=n;s.pend={w:[e,i]};s.site={};s.coins=1000;state.selectedLevel=n+1;window.__done=0;openSite(e,i,()=>{window.__done=1})}"""
 # 작업을 정답대로 끝까지 해냄 (화면 좌표가 아니라 작업의 down/move/up 을 그대로 부름)
-DO20 = """()=>{const w=__site.w(),st=n=>{for(let i=0;i<n;i++)__site.step(.03)};
+DO20 = """()=>{if(SubPlay.run()){const r=SubPlay.run();for(let i=0;i<60;i++)SubPlay.advance(.03);if(SubPlay.run())r.A.end(true,2,'');return r.key}const w=__site.w(),st=n=>{for(let i=0;i<n;i++)__site.step(.03)};
   if(w.k==='dig')for(const f of w.f){w.down(f.x-60,f.y);for(let i=0;i<40&&f.q<1;i++)w.move(f.x+(i%2?-50:50),f.y);w.up()}
   else if(w.k==='probe'){const n=w.q.N,C=Math.min(104,600/(n+.9)),ox=(720-C*(n+.8))/2;w.q.P.flat().forEach(c=>w.down(ox+(c%n+.5)*C,225+(Math.floor(c/n)+.5)*C))}
   else if(w.k==='trace'){w.down(...w.Q[0]);for(let i=1;i<=w.Q.length;i++)w.move(...w.Q[i%w.Q.length]);w.up()}
   else if(w.k==='euler'){const {V,E,odd}=w,go=(p,u)=>{if(u.length===E.length)return p;const L=p[p.length-1];for(let i=0;i<E.length;i++)if(!u.includes(i)&&E[i].includes(L)){const r=go([...p,E[i][0]===L?E[i][1]:E[i][0]],[...u,i]);if(r)return r}},p=go([odd[0]],[]);w.down(...V[p[0]]);p.slice(1).forEach(i=>w.move(...V[i]));w.up()}
   else if(w.k==='fix')for(const p of [...w.p]){for(let t=0;t<4&&p.a%4;t++){w.down(p.x,p.y);w.up()}if(!p.ok){w.down(p.x,p.y);w.move(p.x+30,p.y+30);w.move(p.c[0]+(p.sx-p.x)+0,p.c[1]+0);w.up()}}
+  else if(w.k==='pipe'){for(let i=0;i<w.n*w.n;i++)for(let t=0;t<4&&w.m[i]!==w.sol[i];t++)w.down(...w.at(i))}
   else if(w.k==='rise'){let g=0;while(w.i<w.n&&g++<9000){__site.step(.01);if(w.mode==='sw'&&Math.abs(w.x)<14)w.down()}}
   else{w.down(w.c[0]+w.x,w.c[1]+w.y);w.move(w.c[0],w.c[1]);w.up();let g=0;while(!w.over&&g++<2000)__site.step(.02)}
   st(3);return w.k}"""
 
 
 async def t20_site(b):
-    """v18: 유적 짓기 — 앞의 10곳 작업이 모두 끝까지 되고, 순서·건너뛰기·다시 열기·화면 넘침·다음 장소 숨김"""
+    """v18: 유적 짓기 — 앞의 30곳 작업이 모두 끝까지 되고, 순서·건너뛰기·다시 열기·화면 넘침·다음 장소 숨김"""
     ctx, pg = await new_page(b, v16=True); n0 = len(page_errors)
     r = await pg.evaluate("""()=>{const bad=[],E=Object.keys(SITES).map(Number);if(E.length!==SITE_DATA.length)bad.push('장소 key');
       for(const e of E){const s=SITES[e];if(!getEraMeta(eraStart(e)).full)bad.push(s.k+' 그림');if(s.w.filter(Boolean).length<2)bad.push(s.k+' 작업 수');if(s.it.length!==3)bad.push(s.k+' 유물');if(s.w[0]==='dig'&&s.at.length!==3)bad.push(s.k+' 자리');if(s.w.includes('fix')&&!__site.art[s.art])bad.push(s.k+' 조각 그림');for(const P of s.P)if(P.some(p=>p[0]<0||p[0]>720||p[1]<0||p[1]>900))bad.push(s.k+' 바깥')}return bad}""")
@@ -847,10 +848,11 @@ async def t20_site(b):
     for e, i in jobs:
         await pg.evaluate(AT20, [e, i]); await pg.wait_for_function("document.getElementById('site-go')||__site.w()")
         if i < 3: await pg.evaluate("document.getElementById('site-go').click()")
+        await pg.wait_for_function("__site.w()||(SubPlay.run()&&SubPlay.run().G)")
         k = await pg.evaluate(DO20)
         try: await pg.wait_for_selector('#site-next', timeout=6000)
         except Exception: bad.append(f'{e}-{i} {k}: 안 끝남'); await pg.evaluate("document.getElementById('btn-site-back').click()"); continue
-        if e in (1, 3, 9): await pg.screenshot(path=str(SHOTS / f't20_done_{e}_{i}.png'))
+        if e in (1, 3, 9, 13, 18, 22, 27): await pg.screenshot(path=str(SHOTS / f't20_done_{e}_{i}.png'))
         await pg.evaluate("document.getElementById('site-next').click()")
         r = await pg.evaluate("([e,i])=>[window.__done,(state.save.pend||{}).w||null,((state.save.site||{})[e]||[])[i]||0,state.save.coins,document.getElementById('modal-site').classList.contains('hidden')]", [e, i])
         if not (r[0] == 1 and r[1] is None and r[4] and (i == 3 or (r[2] >= 1 and r[3] == 1000 + 20 * r[2]))): bad.append(f'{e}-{i} {k}: {r}')
@@ -883,13 +885,23 @@ async def t20_site(b):
     r = await pg.evaluate("[!document.getElementById('modal-quiz').classList.contains('hidden'),siteState(1).col]")
     check('t20 머릿돌 → 탐험 퀴즈, 다음 장소 이름은 숨김', r[0] and r[1] == 1400 and not leak, str([r, leak]))
     # 이미 지나온 곳과 자료가 없는 곳
-    r = await pg.evaluate("""()=>{const s=state.save;s.clearedLevels={};for(let l=1;l<=115;l++)s.clearedLevels[l]={stars:2};s.highestCleared=115;delete s.pend;s.site={};state.selectedLevel=116;document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));showScreen('lobby');return [siteState(1).col,siteState(10).col,document.getElementById('poster-cv').classList.contains('hidden')]}""")
-    check('t20 이미 지나온 장소는 완성된 모습, 11번째 장소부터는 예전 그대로', r == [1400, 1400, True], str(r))
+    r = await pg.evaluate("""()=>{const s=state.save;s.clearedLevels={};for(let l=1;l<=315;l++)s.clearedLevels[l]={stars:2};s.highestCleared=315;delete s.pend;s.site={};state.selectedLevel=316;document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));showScreen('lobby');return [siteState(1).col,siteState(30).col,document.getElementById('poster-cv').classList.contains('hidden')]}""")
+    check('t20 이미 지나온 장소는 완성된 모습, 자료가 없는 31번째 장소부터는 예전 그대로', r == [1400, 1400, True], str(r))
     await pg.evaluate("setTab('museum');_collectTab='relics';renderCollection()"); await pg.wait_for_timeout(400)
     r = await pg.evaluate("[document.querySelectorAll('.relic').length,document.querySelectorAll('[data-w]').length,document.getElementById('collect-summary').textContent]")
-    check('t20 박물관 유물 30점과 다시 하기', r[0] == 30 and r[1] >= 20 and '30 / 30' in r[2], str(r)); await pg.screenshot(path=str(SHOTS / 't20_museum.png'))
+    check('t20 박물관 유물 90점과 다시 하기', r[0] == 90 and r[1] >= 60 and '90 / 90' in r[2], str(r)); await pg.screenshot(path=str(SHOTS / 't20_museum.png'))
     c0 = await pg.evaluate("state.save.coins"); await pg.evaluate("document.querySelector('[data-w]').click()"); await pg.wait_for_selector('#site-go'); await pg.evaluate("document.getElementById('site-go').click()"); await pg.evaluate(DO20); await pg.wait_for_selector('#site-next', timeout=6000); await pg.evaluate("document.getElementById('site-next').click()")
     check('t20 다시 하는 작업은 골드 없음, 박물관으로 돌아옴', await pg.evaluate("c=>state.save.coins===c&&curTab()==='museum'&&document.getElementById('modal-site').classList.contains('hidden')", c0))
+    # 네 게임(예전 놀이 탭)을 작업으로: 지면 다시 하기·건너뛰기, 골드와 경험치는 작업 별로만
+    await pg.evaluate(AT20, [12, 0]); await pg.wait_for_selector('#site-go'); await pg.click('#site-go'); await pg.wait_for_function('SubPlay.run()&&SubPlay.run().G')
+    r = await pg.evaluate("()=>{const x=state.save.xp.x,c=state.save.coins;SubPlay.run().A.end(false,0,'졌음');return [state.save.xp.x===x,state.save.coins===c,[...document.querySelectorAll('#sub-sheet .sub-btn')].map(b=>b.textContent)]}")
+    check('t20 네 게임에서 지면 다시 하기와 건너뛰기만', r == [True, True, ['바로 다시 하기', '건너뛰기']], str(r))
+    await pg.evaluate("document.querySelector('#sub-sheet [data-a=\"x\"]').click()"); await pg.wait_for_timeout(200)
+    check('t20 건너뛰면 다음으로 이어짐', await pg.evaluate("window.__done===1&&!(state.save.pend||{}).w&&relicOwned(12,0)&&document.getElementById('modal-sub').classList.contains('hidden')"))
+    await pg.evaluate(AT20, [13, 1]); await pg.wait_for_selector('#site-go'); await pg.click('#site-go'); await pg.wait_for_function('SubPlay.run()&&SubPlay.run().G')
+    await pg.click('#btn-sub-close'); await pg.click('#sub-sheet [data-a="q"]'); await pg.wait_for_timeout(300)
+    r = await pg.evaluate("[(state.save.pend||{}).w,state.screen,document.getElementById('modal-site').classList.contains('hidden')&&document.getElementById('modal-sub').classList.contains('hidden')]")
+    check('t20 네 게임 도중에 나가면 홈에 작업이 남음', r == [[13, 1], 'lobby', True], str(r)); await pg.evaluate("delete state.save.pend.w")
     check('t20 오류 없음', len(page_errors) == n0, ' | '.join(page_errors[n0:n0 + 3])); await ctx.close()
     for w, h in ((320, 568), (360, 640), (430, 932)):
         ctx, pg = await new_page(b, w, h, v16=True); await pg.evaluate(CLEAN); await pg.evaluate(TIPS_SEEN); bad = []
@@ -898,14 +910,36 @@ async def t20_site(b):
             for st in (0, 1):
                 m = await pg.evaluate("()=>{const q=document.querySelector('.site-in'),c=document.getElementById('site-cv').getBoundingClientRect(),o=[];if(q.scrollHeight>q.clientHeight+1)o.push('세로 '+(q.scrollHeight-q.clientHeight));if(document.documentElement.scrollWidth>innerWidth)o.push('가로');if(Math.abs(c.width/c.height-.8)>.01)o.push('비율');return o}")
                 if m: bad.append(f'{e}-{i}-{st}:{m}')
+                if not st and await pg.evaluate("([e,i])=>i<3&&!!SUBS[SITES[e].w[i]]", [e, i]): break
                 if i < 3 and not st: await pg.evaluate("document.getElementById('site-go').click()"); await pg.wait_for_timeout(120)
             if w == 320 and e in (1, 6, 10): await pg.screenshot(path=str(SHOTS / f't20_320_{e}_{i}.png'))
         check(f't20 {w}×{h}: 넘침 없음', not bad, str(bad[:5])); await ctx.close()
 
 
+async def t21_tabs(b):
+    """v19: 놀이 탭 없음, 그림 맞추기·장소 퀴즈는 박물관"""
+    for w, h in ((320, 568), (375, 740)):
+        ctx, pg = await new_page(b, w, h, v16=True); n0 = len(page_errors); await pg.evaluate(CLEAN); await pg.evaluate(TIPS_SEEN)
+        r = await pg.evaluate("()=>{showScreen('lobby');return [[...document.querySelectorAll('#tabbar button')].filter(b=>b.offsetWidth).map(b=>b.innerText.trim()),(setTab('play'),curTab())]}")
+        check(f't21 {w}: 탭 4개, 놀이로 갈 수 없음', r == [['지도', '홈', '박물관', '나'], 'home'], str(r))
+        await pg.click('#tabbar [data-go="museum"]'); await pg.wait_for_timeout(500); await pg.screenshot(path=str(SHOTS / f't21_{w}_new.png'))
+        r = await pg.evaluate("[document.getElementById('btn-play-quiz').classList.contains('off'),document.documentElement.scrollWidth<=innerWidth,document.body.innerText.includes('놀이')]")
+        check(f't21 {w}: 처음에는 퀴즈 잠김, 넘침 없음', r == [True, True, False], str(r))
+        await pg.evaluate("()=>{const s=state.save;for(let l=1;l<=34;l++)s.clearedLevels[l]={stars:2};s.highestCleared=34;state.selectedLevel=35;_collectTab='relics';setTab('home');setTab('museum')}"); await pg.wait_for_timeout(400); await pg.screenshot(path=str(SHOTS / f't21_{w}.png'))
+        await pg.click('#btn-play-jig'); await pg.wait_for_timeout(300)
+        check(f't21 {w}: 박물관에서 그림 고르기', await pg.evaluate("document.querySelectorAll('#pick-list button').length") == 4)
+        await pg.evaluate("closeModal('modal-pick')"); c0 = await pg.evaluate("state.save.coins"); await pg.click('#btn-play-quiz'); await pg.wait_for_timeout(300)
+        for _ in range(5): await pg.click('#quiz-opts button'); await pg.click('#btn-quiz-next'); await pg.wait_for_timeout(80)
+        r = await pg.evaluate("[document.getElementById('modal-quiz').classList.contains('hidden'),state.save.coins,curTab()]")
+        check(f't21 {w}: 박물관에서 퀴즈 5문제, 보상 없음', r == [True, c0, 'museum'], str(r))
+        await pg.evaluate("()=>{state.save.energy={n:0,t:Date.now()};setTab('home')}")
+        r = await pg.evaluate("[energyNow().n,homeLine(shownEra(),35)[0]]"); check(f't21 {w}: 하트가 없으면 박물관으로 안내', r[0] > 0 or '박물관' in r[1], str(r))
+        check(f't21 {w}: 오류 없음', len(page_errors) == n0, ' | '.join(page_errors[n0:n0 + 3])); await ctx.close()
+
+
 TESTS_SYNC = {'t01': t01_build, 't02': t02_static, 't03': t03_tone}
 TESTS_PAGE = {'t04': t04_levels, 't05': t05_layout, 't06': t06_juice_gear, 't07': t07_tutorial, 't08': t08_save_compat, 't09': t09_sound,
-              't10': t10_logic, 't11': t11_hint, 't12': t12_cards, 't13': t13_tabs_dig, 't14': t14_gates, 't15': t15_theme, 't16': t16_jigsaw, 't17': t17_boards, 't18': t18_play16, 't19': t19_migrate, 't20': t20_site}
+              't10': t10_logic, 't11': t11_hint, 't12': t12_cards, 't13': t13_tabs_dig, 't14': t14_gates, 't15': t15_theme, 't16': t16_jigsaw, 't17': t17_boards, 't18': t18_play16, 't19': t19_migrate, 't20': t20_site, 't21': t21_tabs}
 
 
 async def main():
